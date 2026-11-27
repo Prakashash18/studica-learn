@@ -287,7 +287,8 @@ const S = [
 <p>By the end, you will write a program where:</p>
 <div class="card pop">✋ a hand comes close to the <b>sonar</b> → the <b>motor stops</b></div>
 <p class="muted">We go <b>very slowly</b>. One small idea per screen.</p>
-<div class="tip">👉 <b>Swipe left</b> or tap <b>Next</b> to move on. Quick checks must be answered to continue.</div>`},
+<div class="tip">👉 <b>Swipe left</b> or tap <b>Next</b> to move on. Quick checks must be answered to continue.</div>
+<div class="tip good">🧪 Want hands-on practice? Open the <a href="simulator.html" style="color:var(--accent);font-weight:800">terminal simulator</a> (also in the ☰ menu).</div>`},
 
 {m:0,t:'The journey',h:`
 <h1>Your journey</h1>
@@ -804,7 +805,8 @@ go(sl){ const b=sl.querySelector('#copyBtn'); b.textContent='📋 Copy code';
 <label class="check"><input type="checkbox"><span><code>source install/local_setup.bash</code></span></label>
 <label class="check"><input type="checkbox"><span><code>ros2 run auto_wander sonar_motor</code></span></label>
 <label class="check"><input type="checkbox"><span>✋ Hand closer than 20 cm → motor stops!</span></label>
-<div class="tip warn">🛞 Wheels <b>off the ground</b> the first time.</div>`},
+<div class="tip warn">🛞 Wheels <b>off the ground</b> the first time.</div>
+<div class="tip good">No robot nearby? Try every command in the <a href="simulator.html" style="color:var(--accent);font-weight:800">🧪 terminal simulator</a>.</div>`},
 
 /* ---------------- 8. FINISH ---------------- */
 {m:8,t:'Recap',h:`
@@ -821,6 +823,7 @@ go(sl){ const b=sl.querySelector('#copyBtn'); b.textContent='📋 Copy code';
 <h1 style="text-align:center">You did it!</h1>
 <p style="text-align:center">Your robot now <b>senses</b> and <b>reacts</b>. That's the heart of every robot.</p>
 <div class="card"><b>Next challenge 🚀</b><br>Add a <b>back sonar</b> and make the robot drive away from obstacles in any direction: the <code>auto_wander</code> project.</div>
+<p style="text-align:center"><a class="btn" href="simulator.html" style="display:inline-block;text-decoration:none">🧪 Practise in the terminal simulator</a></p>
 <p style="text-align:center"><button class="btn ghost" id="again">↺ Start again</button></p>`,
 go(sl){ confetti(); sl.querySelector('#again').onclick=()=>show(0); }}
 ];
@@ -933,6 +936,7 @@ stage.addEventListener('touchend',e=>{ if(sx===null) return;
 /* --- menu --- */
 const menu=document.getElementById('menu');
 menu.innerHTML='<h1>Lessons</h1>'+MODS.map((m,i)=>`<button class="m" data-mod="${i}"><span>${m[0]}</span>${m[1]}</button>`).join('')
+  +'<a class="m" href="simulator.html" style="display:flex;gap:12px;align-items:center;background:rgba(61,220,151,.12);border:1px solid var(--accent);color:var(--text);border-radius:12px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none"><span style="font-size:1.4rem">🧪</span>Practice terminal (simulator)</a>'
   +'<p><button class="btn ghost" id="closeMenu">Close</button></p>';
 document.getElementById('menuBtn').onclick=()=>menu.classList.add('open');
 menu.addEventListener('click',e=>{

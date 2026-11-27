@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1720">
+<title>VMX Terminal Simulator: practise ROS 2 commands</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;
+  --accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font-family:inherit}
+code{font-family:var(--mono);background:var(--panel2);color:var(--yellow);padding:1px 5px;border-radius:5px;font-size:.85em;overflow-wrap:anywhere}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 6px}
+.top a{color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:800}
+.top h1{font-size:.95rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:5px 9px;font-weight:800;font-size:.8rem;cursor:pointer}
+
+/* mission card */
+#mission{margin:0 10px 6px;background:var(--panel);border:1px solid var(--accent2);border-radius:14px;padding:9px 11px;transition:border-color .3s}
+#mission.done{border-color:var(--accent);animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.02)}}
+.mhead{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted);font-weight:800}
+.mhead b{color:var(--accent2)}
+.dots{display:flex;gap:3px;margin-left:auto}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.ok{background:var(--accent)} .dots i.now{background:var(--accent2);box-shadow:0 0 6px var(--accent2)}
+#mtext{font-size:.95rem;font-weight:700;margin:5px 0 6px;line-height:1.35}
+.mbtns{display:flex;gap:6px;flex-wrap:wrap}
+.mbtns button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 9px;font-size:.75rem;font-weight:800;cursor:pointer}
+#mhint{display:none;font-size:.85rem;color:var(--muted);margin-top:6px}
+#mhint.show{display:block;animation:fade .3s}
+#mission.collapsed #mtext,#mission.collapsed .mbtns,#mission.collapsed #mhint{display:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+
+/* tabs */
+.tabs{display:flex;gap:4px;padding:0 10px;align-items:flex-end}
+.tab{background:var(--panel);border:1px solid var(--line);border-bottom:none;color:var(--muted);border-radius:9px 9px 0 0;padding:5px 10px;font-size:.75rem;font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab.on{background:#05090d;color:var(--text);border-color:#24323f}
+.tab .busy{width:7px;height:7px;border-radius:50%;background:var(--warn);animation:blink 1s infinite}
+.tab .x{opacity:.6;padding-left:2px}
+#addTab{background:none;border:1px dashed var(--line);color:var(--accent);border-radius:9px 9px 0 0;padding:4px 10px;font-weight:800;cursor:pointer}
+@keyframes blink{50%{opacity:.3}}
+
+/* terminal */
+#termwrap{flex:1;min-height:0;margin:0 10px;background:#05090d;border:1px solid #24323f;border-radius:0 12px 12px 12px;position:relative}
+.out{position:absolute;inset:0;overflow-y:auto;padding:9px 10px;font:13px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;color:#cfe3f3}
+.out .pr{color:var(--accent)} .out .pth{color:var(--accent2)} .out .d{color:var(--accent2);font-weight:700}
+.out .e{color:var(--bad)} .out .w{color:var(--warn)} .out .m{color:var(--muted)} .out .g{color:var(--accent)}
+.out .tipl{color:var(--yellow);font-family:Nunito,sans-serif;font-size:12.5px}
+.out .ok{color:var(--accent);font-family:Nunito,sans-serif;font-weight:800}
+
+/* robot widget */
+#robot{display:none;margin:6px 10px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;gap:10px;align-items:center}
+#robot.show{display:flex}
+#handBox{flex:1;display:none;align-items:center;gap:8px}
+#handBox.show{display:flex}
+#handBox input{flex:1;accent-color:var(--accent);height:26px}
+#handVal{font:700 .8rem var(--mono);min-width:62px;text-align:right}
+#motorBox{display:none;align-items:center;gap:6px;font:700 .75rem var(--mono)}
+#motorBox.show{display:flex}
+.wheel{width:28px;height:28px;border-radius:50%;border:4px dashed var(--muted)}
+.wheel.spin{border-color:var(--accent);animation:spin .5s linear infinite}
+.wheel.rev{animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* keys + input */
+.keys{display:flex;gap:5px;overflow-x:auto;padding:6px 10px 0;scrollbar-width:none}
+.keys::-webkit-scrollbar{display:none}
+.keys button{flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font:700 .8rem var(--mono);cursor:pointer}
+.keys button.k-c{color:var(--bad);border-color:#5a2b2b}
+.keys button.k-t{color:var(--accent2)}
+.inrow{display:flex;gap:6px;padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+#inp{flex:1;min-width:0;background:#05090d;border:1px solid var(--line);border-radius:10px;color:var(--text);font:15px var(--mono);padding:10px}
+#inp:focus{outline:none;border-color:var(--accent)}
+#inp:disabled{opacity:.6}
+#go{background:var(--accent);border:0;border-radius:10px;color:#04120b;font-weight:800;padding:0 16px;font-size:1rem;cursor:pointer}
+
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(5,9,13,.94);z-index:20;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.ov.open{display:flex;animation:fade .2s}
+#menu{overflow:auto}
+#menu h2{margin:4px 0 10px}
+.mi{display:flex;width:100%;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px;margin:6px 0;font-weight:800;font-size:.95rem;text-align:left;cursor:pointer}
+.mi small{display:block;color:var(--muted);font-weight:600;font-size:.78rem}
+.mi .st{margin-left:auto;font-size:1.1rem}
+/* nano */
+#nano{padding:0;background:#05090d}
+.nh{background:#cfd8e3;color:#05090d;font:700 12px var(--mono);padding:calc(6px + env(safe-area-inset-top)) 10px 6px;display:flex;gap:10px;white-space:nowrap}
+.nh span{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+#ntext{flex:1;background:#05090d;color:#e8eef4;border:0;resize:none;font:13px/1.5 var(--mono);padding:10px;outline:none;white-space:pre;tab-size:4}
+#nstatus{text-align:center;font:12px var(--mono);color:var(--yellow);min-height:18px}
+.nf{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:#0b131b}
+.nf button{flex:1;min-width:90px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 6px;font:700 .78rem var(--mono);cursor:pointer}
+.nf button.save{color:var(--accent)} .nf button.tpl{color:var(--yellow);border-color:#6b5a1e}
+#nask{display:none;gap:6px;padding:6px 10px;background:#0b131b;align-items:center;font:700 .8rem var(--mono)}
+#nask.show{display:flex}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%) scale(.9);background:var(--accent);color:#04120b;font-weight:800;padding:12px 18px;border-radius:14px;z-index:40;opacity:0;pointer-events:none;transition:.3s;text-align:center;max-width:85vw}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+.confetti{position:fixed;top:-10px;width:8px;height:12px;z-index:39;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="./">← Course</a>
+  <h1>🧪 VMX Terminal Simulator</h1>
+  <button class="ib" id="menuBtn">Missions ☰</button>
+</div>
+
+<div id="mission">
+  <div class="mhead"><b id="mtitle">Mission</b><span id="mstep"></span><div class="dots" id="mdots"></div>
+    <button class="ib" id="mcol" style="padding:1px 7px" aria-label="Collapse mission">▾</button></div>
+  <div id="mtext"></div>
+  <div class="mbtns"><button id="hintBtn">💡 Hint</button><button id="ansBtn">👀 Show command</button><button id="skipBtn">Skip ⏭</button></div>
+  <div id="mhint"></div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="termwrap"></div>
+
+<div id="robot">
+  <div id="handBox"><span>✋</span><input type="range" id="hand" min="2" max="150" value="80" aria-label="Hand distance from sonar"><span id="handVal">80 cm</span></div>
+  <div id="motorBox"><div class="wheel" id="wheel"></div><span id="motorVal">m_0: 0.0</span></div>
+</div>
+
+<div class="keys" id="keys">
+  <button class="k-t" data-k="tab">Tab ⇥</button>
+  <button class="k-c" data-k="ctrlc">Ctrl+C</button>
+  <button data-k="up">↑</button><button data-k="down">↓</button>
+  <button data-ins="~/">~/</button><button data-ins="/">/</button><button data-ins="..">..</button>
+  <button data-ins="-">-</button><button data-ins="_">_</button><button data-ins=":=">:=</button>
+  <button data-ins="$HOME/">$HOME</button><button data-ins=" | grep ">| grep</button><button data-k="clear">clear</button>
+</div>
+<div class="inrow">
+  <input id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="type a command…" aria-label="Terminal command">
+  <button id="go" aria-label="Run command">⏎</button>
+</div>
+
+<div class="ov" id="menu"></div>
+
+<div class="ov" id="nano">
+  <div class="nh">GNU nano<span id="nname"></span></div>
+  <textarea id="ntext" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off"></textarea>
+  <div id="nstatus"></div>
+  <div id="nask">Save modified buffer? <button class="ib" data-a="y">Yes</button><button class="ib" data-a="n">No</button><button class="ib" data-a="c">Cancel</button></div>
+  <div class="nf">
+    <button class="save" id="nsave">^O Save</button>
+    <button id="nexit">^X Exit</button>
+    <button class="tpl" id="ntpl">📋 Insert lesson code</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   1. FAKE FILE SYSTEM
+   ============================================================ */
+const HOME='/home/vmx', WS=HOME+'/studica_ws';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const D=(c={})=>({t:'d',c}), F=(s='')=>({t:'f',s});
+
+const STUDICA_PARAMS=`control_server:
+  ros__parameters:
+    use_sim_time: false
+    titan:
+      enabled: false
+    imu:
+      enabled: false
+    ultrasonic:
+      enabled: false
+    servo:
+      enabled: false
+`;
+const T_YAML=`control_server:
+  ros__parameters:
+    titan:
+      enabled: true
+      sensors: ["drive"]
+      drive:
+        can_id: 42
+        motor_freq: 15600
+        m_0: {encoder_mode: "quadrature", dist_per_tick: 1.0}
+    ultrasonic:
+      enabled: true
+      sensors: ["front_sonar"]
+      front_sonar: {ping: 8, echo: 9, frame_id: "front_sonar_link"}
+`;
+const T_CODE=`import rclpy
+from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
+from sensor_msgs.msg import Range
+from std_msgs.msg import Float64
+
+
+class SonarMotor(Node):
+    def __init__(self):
+        super().__init__('sonar_motor')
+        self.create_subscription(Range, '/front_sonar/range', self.on_range, 10)
+        self.pub = self.create_publisher(Float64, '/drive/m_0/cmd', 10)
+
+    def on_range(self, msg):
+        if 0.0 < msg.range < 0.20:
+            speed = 0.0
+        else:
+            speed = 0.3
+        self.pub.publish(Float64(data=speed))
+        self.get_logger().info(f'{msg.range:.2f} m -> motor {speed}')
+
+
+def main():
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    node = SonarMotor()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.pub.publish(Float64(data=0.0))
+        node.destroy_node()
+        rclpy.shutdown()
+`;
+const setupPy=(name, entries='')=>`from setuptools import find_packages, setup
+
+package_name = '${name}'
+
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=find_packages(exclude=['test']),
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='vmx',
+    maintainer_email='vmx@todo.todo',
+    description='TODO: Package description',
+    license='TODO: License declaration',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [${entries}
+        ],
+    },
+)
+`;
+const T_SETUP=setupPy('auto_wander',`
+            'sonar_motor = auto_wander.sonar_motor:main',`);
+const pkgXml=(name,deps,type)=>`<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>${name}</name>
+  <version>0.0.0</version>
+  <description>TODO: Package description</description>
+  <maintainer email="vmx@todo.todo">vmx</maintainer>
+  <license>TODO: License declaration</license>
+
+${deps.map(d=>`  <depend>${d}</depend>`).join('\n')}
+
+  <export>
+    <build_type>${type}</build_type>
+  </export>
+</package>
+`;
+const LAUNCH_PY=`# Studica launch file (simplified view)
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+...
+DeclareLaunchArgument('params_file', default_value=<package>/config/params.yaml)
+`;
+function freshFS(){
+  return D({
+    home:D({vmx:D({
+      '.bashrc':F(`# ~/.bashrc (end of file)
+source /opt/ros/humble/setup.bash
+[ -f ~/studica_ws/install/local_setup.bash ] && source ~/studica_ws/install/local_setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+`),
+      Desktop:D(), Documents:D({'notes.txt':F('Remember: wheels OFF the ground when testing!\n')}),
+      studica_ws:D({
+        drivers:D({'Makefile':F(''),'titan.cpp':F('// Titan motor controller driver\n'),'ultrasonic.cpp':F('// ultrasonic: send ping, time the echo\n')}),
+        scripts:D({'setup_permissions.sh':F('#!/bin/bash\n')}),
+        src:D({studica_control:D({
+          'CMakeLists.txt':F('cmake_minimum_required(VERSION 3.8)\nproject(studica_control)\n...\n'),
+          'package.xml':F(pkgXml('studica_control',['rclcpp','sensor_msgs','std_msgs'],'ament_cmake')),
+          config:D({'params.yaml':F(STUDICA_PARAMS),'params_template.yaml':F(STUDICA_PARAMS.replace('enabled: false','enabled: false  # see docs'))}),
+          launch:D({'studica_launch.py':F(LAUNCH_PY)}),
+          include:D(), msg:D(), srv:D({'SetData.srv':F('string params\n---\nbool success\n')}), src:D()
+        })}),
+        build:D({studica_control:D()}),
+        install:D({'setup.bash':F('# generated by colcon\n'),'local_setup.bash':F('# generated by colcon\n'),
+          studica_control:D({share:D({studica_control:D({launch:D({'studica_launch.py':F(LAUNCH_PY)}),config:D({'params.yaml':F(STUDICA_PARAMS)})})})})}),
+        log:D({latest_build:D()})
+      })
+    })}),
+    opt:D({ros:D({humble:D({'setup.bash':F('# ROS 2 Humble\n')})})})
+  });
+}
+let FS, INST;   // INST[installDir][pkg] = {type, exes:{name:{src, symlink, snap}}}
+function freshInst(){ return {[WS+'/install']:{studica_control:{type:'ament_cmake',exes:{}}}}; }
+
+function resolve(p,cwd){
+  if(p===undefined||p==='') return cwd;
+  if(p==='~'||p.startsWith('~/')) p=HOME+p.slice(1);
+  if(!p.startsWith('/')) p=cwd+'/'+p;
+  const out=[]; for(const s of p.split('/')){ if(!s||s==='.') continue; if(s==='..') out.pop(); else out.push(s); }
+  return '/'+out.join('/');
+}
+function get(abs){ let n=FS; if(abs==='/') return n;
+  for(const s of abs.slice(1).split('/')){ if(!n||n.t!=='d'||!(s in n.c)) return null; n=n.c[s]; } return n; }
+function split(abs){ const i=abs.lastIndexOf('/'); return [abs.slice(0,i)||'/', abs.slice(i+1)]; }
+function mkdirp(abs){ let n=FS; if(abs==='/') return n;
+  for(const s of abs.slice(1).split('/')){ if(!n.c[s]) n.c[s]=D(); n=n.c[s]; } return n; }
+function write(abs,s){ const [d,name]=split(abs), dn=get(d); if(!dn||dn.t!=='d') return false;
+  if(dn.c[name]&&dn.c[name].t==='f') dn.c[name].s=s; else dn.c[name]=F(s); return true; }
+const short=a=>a===HOME?'~':a.startsWith(HOME+'/')?'~'+a.slice(HOME.length):a;
+const isDir=a=>{const n=get(a);return n&&n.t==='d'}, isFile=a=>{const n=get(a);return n&&n.t==='f'};
+
+/* ============================================================
+   2. TERMINAL TABS
+   ============================================================ */
+let tabs=[], active=0, tabSeq=0;
+const termwrap=document.getElementById('termwrap');
+function bashrc(env){
+  env.ros=true; env.pkgs={};
+  if(isFile(WS+'/install/local_setup.bash')) sourceInstall(env, WS+'/install');
+}
+function sourceInstall(env,dir){ const m=INST[dir]||{}; for(const p in m) env.pkgs[p]=dir; }
+function newTab(){
+  const t={id:++tabSeq, cwd:HOME, env:{}, proc:null, hist:[], hi:0, el:document.createElement('div')};
+  t.el.className='out'; termwrap.appendChild(t.el); bashrc(t.env); tabs.push(t);
+  switchTab(tabs.length-1);
+  print(t,'<span class="m">Terminal '+t.id+' opened. (~/.bashrc ran: ROS 2 ready)</span>');
+  renderTabs(); return t;
+}
+function switchTab(i){ active=i; tabs.forEach((t,k)=>t.el.style.display=k===i?'block':'none'); renderTabs(); syncInput(); }
+function closeTab(i){ if(tabs.length===1) return; const t=tabs[i]; if(t.proc) t.proc.stop(true);
+  t.el.remove(); tabs.splice(i,1); switchTab(Math.min(active,tabs.length-1)); }
+function renderTabs(){
+  const box=document.getElementById('tabs');
+  box.innerHTML=tabs.map((t,i)=>`<div class="tab ${i===active?'on':''}" data-i="${i}">${t.proc?'<span class="busy"></span>':''}Terminal ${t.id}${tabs.length>1?'<span class="x" data-x="'+i+'">✕</span>':''}</div>`).join('')
+    +'<button id="addTab" aria-label="Open new terminal">＋</button>';
+}
+document.getElementById('tabs').addEventListener('click',e=>{
+  if(e.target.id==='addTab'){ newTab(); missionEvent({type:'tab'}); return; }
+  const x=e.target.closest('[data-x]'); if(x){ closeTab(+x.dataset.x); return; }
+  const t=e.target.closest('.tab'); if(t){ switchTab(+t.dataset.i); missionEvent({type:'tab'}); }
+});
+const T=()=>tabs[active];
+let capture=null;
+function print(t,html){ if(capture){ capture.push(html); return; }
+  const d=document.createElement('div'); d.innerHTML=html; t.el.appendChild(d);
+  while(t.el.childNodes.length>500) t.el.removeChild(t.el.firstChild);
+  t.el.scrollTop=t.el.scrollHeight; }
+const out =(t,s,c='')=>print(t, c?`<span class="${c}">${esc(s)}</span>`:esc(s));
+const tip =(t,s)=>print(t,'<span class="tipl">💡 '+s+'</span>');
+const prompt=t=>`<span class="pr">vmx@vmx</span>:<span class="pth">${esc(short(t.cwd))}</span>$ `;
+function syncInput(){ const t=T(), i=document.getElementById('inp');
+  i.disabled=!!t.proc; i.placeholder=t.proc?'running… press Ctrl+C to stop':'type a command…'; }
+
+/* ============================================================
+   3. COMMAND PARSING
+   ============================================================ */
+function tokenize(s){ const out=[]; let cur='',q=null,any=false;
+  for(const ch of s){ if(q){ if(ch===q) q=null; else cur+=ch; }
+    else if(ch==='"'||ch==="'"){ q=ch; any=true; }
+    else if(/\s/.test(ch)){ if(cur||any){ out.push(cur); cur=''; any=false; } }
+    else cur+=ch; }
+  if(cur||any) out.push(cur); return out; }
+function splitPipe(s){ let q=null; for(let i=0;i<s.length;i++){ const c=s[i];
+  if(q){ if(c===q) q=null; } else if(c==='"'||c==="'") q=c; else if(c==='|') return [s.slice(0,i), s.slice(i+1)]; }
+  return [s,null]; }
+
+const CMDS={};
+function exec(line){
+  const t=T(); if(t.proc) return;
+  print(t, prompt(t)+esc(line));
+  if(line.trim()){ t.hist.push(line); if(t.hist.length>100) t.hist.shift(); }
+  t.hi=t.hist.length;
+  if(!line.trim()) return;
+  let [left,pipe]=splitPipe(line);
+  let toks=tokenize(left.replace(/\$HOME/g,HOME)).map(w=>w==='~'||w.startsWith('~/')?HOME+w.slice(1):w);
+  if(toks[0]==='sudo') toks.shift();
+  const cmd=toks[0];
+  if(!cmd) return;
+  if(pipe!==null){
+    const pt=tokenize(pipe);
+    if(pt[0]!=='grep'||!pt[1]){ out(t,'(simulator) only "| grep word" is supported after a pipe','w'); return; }
+    capture=[]; try{ runCmd(t,cmd,toks); } finally{ const lines=capture; capture=null;
+      lines.filter(h=>h.replace(/<[^>]+>/g,'').includes(pt[1])).forEach(h=>print(t,h.replace(new RegExp(esc(pt[1]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'<b class="e">$&</b>'))); }
+  } else runCmd(t,cmd,toks);
+  save(); missionEvent({type:'cmd',cmd,toks,line,tab:t});
+}
+function runCmd(t,cmd,toks){
+  const f=CMDS[cmd];
+  if(f) f(t,toks.slice(1),toks);
+  else if(/^[A-Za-z0-9_.\/-]+$/.test(cmd)) { out(t,cmd+': command not found','e');
+    if(cmd==='Ls'||cmd==='LS') tip(t,'Commands are case-sensitive: use <code>ls</code>.'); }
+  else out(t,'bash: syntax error','e');
+}
+
+/* ============================================================
+   4. BASIC SHELL COMMANDS
+   ============================================================ */
+CMDS.whoami=t=>out(t,'vmx');
+CMDS.hostname=t=>out(t,'vmx');
+CMDS.pwd=t=>out(t,t.cwd);
+CMDS.clear=t=>{ t.el.innerHTML=''; };
+CMDS.history=t=>t.hist.forEach((h,i)=>out(t,String(i+1).padStart(4)+'  '+h));
+CMDS.echo=(t,a)=>out(t,a.join(' ').replace(/\$RMW_IMPLEMENTATION/g,'rmw_cyclonedds_cpp').replace(/\$USER/g,'vmx'));
+CMDS.cd=(t,a)=>{ if(a.length>1) return out(t,'bash: cd: too many arguments','e');
+  const p=resolve(a[0]||'~',t.cwd); const n=get(p);
+  if(!n) return out(t,`bash: cd: ${a[0]}: No such file or directory`,'e');
+  if(n.t!=='d') return out(t,`bash: cd: ${a[0]}: Not a directory`,'e');
+  t.cwd=p; };
+function flags(a){ const f=new Set(), args=[]; for(const x of a){ if(/^-[A-Za-z]+$/.test(x)) [...x.slice(1)].forEach(c=>f.add(c)); else args.push(x); } return {f,args}; }
+const names=(n,all)=>Object.keys(n.c).filter(k=>all||!k.startsWith('.')).sort((a,b)=>a.localeCompare(b));
+const fmt=(n,k)=>n.c[k].t==='d'?`<span class="d">${esc(k)}</span>`:(k.endsWith('.sh')?`<span class="g">${esc(k)}</span>`:esc(k));
+CMDS.ls=(t,a)=>{ const {f,args}=flags(a); const targets=args.length?args:['.'];
+  targets.forEach((p,ti)=>{ const abs=resolve(p,t.cwd), n=get(abs);
+    if(!n) return out(t,`ls: cannot access '${p}': No such file or directory`,'e');
+    if(n.t==='f') return out(t,p);
+    const list=(dir,label,first)=>{ if(f.has('R')||targets.length>1) print(t,(first?'':'\n')+esc(label)+':');
+      const ks=names(dir,f.has('a'));
+      if(f.has('l')) ks.forEach(k=>print(t,(dir.c[k].t==='d'?'drwxr-xr-x 2':'-rw-r--r-- 1')+' vmx vmx '+String(dir.c[k].t==='d'?4096:(dir.c[k].s.length)).padStart(5)+' Nov 27 14:21 '+fmt(dir,k)));
+      else if(ks.length) print(t,ks.map(k=>fmt(dir,k)).join('  '));
+      if(f.has('R')) ks.filter(k=>dir.c[k].t==='d').forEach(k=>list(dir.c[k], label.replace(/\/$/,'')+'/'+k,false)); };
+    list(n, p==='.'&&f.has('R')?'.':p, ti===0); });
+};
+CMDS.tree=(t,a)=>{ const p=a[0]||'.', n=get(resolve(p,t.cwd)); if(!n||n.t!=='d') return out(t,p+' [error opening dir]','e');
+  print(t,'<span class="d">'+esc(p)+'</span>'); let dirs=0,files=0;
+  const walk=(d,pre,depth)=>{ const ks=names(d); ks.forEach((k,i)=>{ const last=i===ks.length-1;
+    print(t,esc(pre+(last?'└── ':'├── '))+fmt(d,k)); if(d.c[k].t==='d'){ dirs++; if(depth<6) walk(d.c[k],pre+(last?'    ':'│   '),depth+1);} else files++; }); };
+  walk(n,'',0); out(t,`\n${dirs} directories, ${files} files`); };
+CMDS.cat=(t,a)=>{ if(!a.length) return out(t,'cat: missing file operand','e');
+  a.forEach(p=>{ const n=get(resolve(p,t.cwd)); if(!n) out(t,`cat: ${p}: No such file or directory`,'e');
+    else if(n.t==='d') out(t,`cat: ${p}: Is a directory`,'e'); else n.s.replace(/\n$/,'').split('\n').forEach(l=>out(t,l)); }); };
+CMDS.mkdir=(t,a)=>{ const {f,args}=flags(a); if(!args.length) return out(t,'mkdir: missing operand','e');
+  args.forEach(p=>{ const abs=resolve(p,t.cwd); if(get(abs)) return out(t,`mkdir: cannot create directory '${p}': File exists`,'e');
+    if(!f.has('p')&&!isDir(split(abs)[0])) return out(t,`mkdir: cannot create directory '${p}': No such file or directory`,'e');
+    mkdirp(abs); }); };
+CMDS.touch=(t,a)=>a.forEach(p=>{ const abs=resolve(p,t.cwd); if(!get(abs)&&!write(abs,'')) out(t,`touch: cannot touch '${p}': No such file or directory`,'e'); });
+CMDS.rm=(t,a)=>{ const {f,args}=flags(a); if(!args.length) return out(t,'rm: missing operand','e');
+  args.forEach(p=>{ const abs=resolve(p,t.cwd), n=get(abs);
+    if(!n){ if(!f.has('f')) out(t,`rm: cannot remove '${p}': No such file or directory`,'e'); return; }
+    if(n.t==='d'&&!f.has('r')&&!f.has('R')) return out(t,`rm: cannot remove '${p}': Is a directory`,'e');
+    if(abs===HOME||abs==='/'||abs===WS){ out(t,`rm: refusing to remove '${p}' (simulator safety)`,'e'); return; }
+    const [d,name]=split(abs); delete get(d).c[name];
+    if(t.cwd===abs||t.cwd.startsWith(abs+'/')) tip(t,'You deleted the folder you are standing in. <code>cd ~</code> to get out.'); }); };
+CMDS.mv=(t,a)=>{ if(a.length!==2) return out(t,'mv: usage: mv SOURCE DEST','e');
+  const s=resolve(a[0],t.cwd), n=get(s); if(!n) return out(t,`mv: cannot stat '${a[0]}': No such file or directory`,'e');
+  let d=resolve(a[1],t.cwd); if(isDir(d)) d=d+'/'+split(s)[1]; const [dp,dn]=split(d);
+  if(!isDir(dp)) return out(t,`mv: cannot move '${a[0]}' to '${a[1]}': No such file or directory`,'e');
+  const [sp,sn]=split(s); get(dp).c[dn]=n; delete get(sp).c[sn]; };
+CMDS.help=t=>{ out(t,'Commands you can practise here:','g');
+  ['pwd  ls [-R -l -a]  cd  tree  cat  mkdir [-p]  touch  rm [-r -f]  mv  nano  clear  history  whoami  echo',
+   'source FILE',
+   'ros2 pkg create | pkg list',
+   'colcon build [--packages-select PKG] [--symlink-install]',
+   'ros2 launch studica_control studica_launch.py params_file:=FILE',
+   'ros2 topic list | echo TOPIC | pub TOPIC TYPE "{...}" [--once | -r N]',
+   'ros2 run PKG EXECUTABLE     ros2 node list     ros2 interface show TYPE',
+   'Keys: Tab (complete)  ↑/↓ (history)  Ctrl+C (stop)'].forEach(l=>out(t,l)); };
+CMDS.nano=(t,a)=>{ if(!a[0]) return out(t,'(simulator) give a file name: nano FILE','w'); openNano(resolve(a[0],t.cwd)); };
+CMDS.vi=CMDS.vim=CMDS.nano;
+CMDS.apt=CMDS['apt-get']=t=>out(t,'(simulator) apt is not available here; the real VMX needs internet for this.','w');
+CMDS.python3=CMDS.python=(t,a)=>out(t,'(simulator) run Python nodes with: ros2 run PKG EXECUTABLE','w');
+CMDS.exit=t=>{ if(tabs.length>1) closeTab(active); else out(t,'(simulator) this is the last terminal','m'); };
+CMDS.source=CMDS['.']=(t,a)=>{ if(!a[0]) return out(t,'bash: source: filename argument required','e');
+  const abs=resolve(a[0],t.cwd); if(!isFile(abs)) return out(t,`bash: ${a[0]}: No such file or directory`,'e');
+  if(abs==='/opt/ros/humble/setup.bash'){ t.env.ros=true; return; }
+  if(abs===HOME+'/.bashrc'){ bashrc(t.env); return; }
+  const m=abs.match(/^(.*\/install)\/(local_)?setup\.bash$/);
+  if(m){ t.env.ros=true; sourceInstall(t.env,m[1]); return; } };
+
+/* ============================================================
+   5. ROS 2 + COLCON
+   ============================================================ */
+const CORE=['ament_cmake','geometry_msgs','launch','launch_ros','rclcpp','rclpy','ros2cli','sensor_msgs','std_msgs'];
+CMDS.colcon=(t,a)=>{
+  if(a[0]!=='build') return out(t,'usage: colcon build [--packages-select PKG ...] [--symlink-install]','e');
+  let sel=null, sym=false;
+  for(let i=1;i<a.length;i++){ if(a[i]==='--symlink-install') sym=true;
+    else if(a[i]==='--packages-select'){ sel=[]; while(a[i+1]&&!a[i+1].startsWith('--')) sel.push(a[++i]); }
+    else if(a[i].startsWith('-')){ return out(t,`colcon: error: unrecognized arguments: ${a[i]}`,'e'); } }
+  const base=t.cwd, pkgs=[];
+  (function find(abs,depth){ const n=get(abs); if(!n||n.t!=='d') return;
+    if(n.c['package.xml']&&n.c['package.xml'].t==='f'){ const nm=(n.c['package.xml'].s.match(/<name>\s*([^<\s]+)\s*<\/name>/)||[])[1];
+      if(nm) pkgs.push({name:nm,dir:abs,type:n.c['setup.py']?'ament_python':'ament_cmake'}); return; }
+    if(depth>5) return; for(const k of Object.keys(n.c)) if(n.c[k].t==='d'&&!['build','install','log'].includes(k)&&!k.startsWith('.')) find(abs+'/'+k,depth+1);
+  })(base,0);
+  let todo=pkgs;
+  if(sel){ const miss=sel.filter(s=>!pkgs.some(p=>p.name===s));
+    if(miss.length) out(t,`[0.4s] WARNING:colcon.colcon_core.package_selection:Some selected packages are not in the workspace:\n${miss.map(m=>'- '+m).join('\n')}`,'w');
+    todo=pkgs.filter(p=>sel.includes(p.name)); }
+  const steps=[]; let total=0;
+  todo.forEach(p=>{ const dur=p.type==='ament_cmake'?38+Math.random()*8:6+Math.random()*3; total+=dur;
+    steps.push(()=>out(t,'Starting >>> '+p.name));
+    steps.push(()=>{ const r=buildPkg(t,base,p,sym);
+      if(r.err){ out(t,`--- stderr: ${p.name}\n${r.err}\n---`,'e'); out(t,`Failed   <<< ${p.name} [${dur.toFixed(2)}s, exited with code 1]`,'e'); p.failed=true; return; }
+      if(p.type==='ament_python') out(t,`--- stderr: ${p.name}\n/usr/lib/python3/dist-packages/setuptools/command/easy_install.py:158: EasyInstallDeprecationWarning: easy_install command is deprecated. Use build and pip and other standards-based tools.\n  warnings.warn(\n---`,'w');
+      out(t,`Finished <<< ${p.name} [${dur.toFixed(2)}s]`); }); });
+  steps.push(()=>{ mkdirp(base+'/log/latest_build');
+    const ok=todo.filter(p=>!p.failed).length, bad=todo.length-ok;
+    print(t,'\n'+esc(`Summary: ${ok} package${ok===1?'':'s'} finished [${(total+1.2).toFixed(1)}s]`));
+    if(bad) out(t,`  ${bad} package failed: ${todo.filter(p=>p.failed).map(p=>p.name).join(' ')}`,'e');
+    const py=todo.filter(p=>p.type==='ament_python'&&!p.failed); if(py.length) out(t,`  ${py.length} package had stderr output: ${py.map(p=>p.name).join(' ')}`);
+    if(base===WS+'/src'&&todo.length) tip(t,'You built <b>inside src/</b>! That made <code>src/build</code>, <code>src/install</code>, <code>src/log</code> in the wrong place. Delete them (<code>rm -rf build install log</code>) and build from <code>~/studica_ws</code>.');
+    if(!todo.length&&!sel) tip(t,'No packages found here. Run colcon build from the workspace root: <code>cd ~/studica_ws</code>');
+    if(ok&&todo.some(p=>p.type==='ament_python')) tip(t,'Built! Terminals that are already open must <code>source install/local_setup.bash</code> to see new packages.');
+    save(); missionEvent({type:'build'}); });
+  let i=0; const proc={name:'colcon', timer:null, stop(){ clearTimeout(this.timer); out(t,'^C','m'); out(t,'Aborted','e'); endProc(t); }};
+  setProc(t,proc);
+  const next=()=>{ if(i>=steps.length){ endProc(t); return; } steps[i++](); proc.timer=setTimeout(next, i%2===1?700:500); };
+  next();
+};
+function buildPkg(t,base,p,sym){
+  const inst=base+'/install'; mkdirp(base+'/build/'+p.name); mkdirp(inst+'/'+p.name+'/share/'+p.name);
+  write(inst+'/setup.bash','# generated by colcon\n'); write(inst+'/local_setup.bash','# generated by colcon\n');
+  INST[inst]=INST[inst]||{}; const rec={type:p.type,exes:{}};
+  if(p.type==='ament_python'){
+    const sp=get(p.dir+'/setup.py').s;
+    const block=(sp.match(/console_scripts['"]\s*:\s*\[([\s\S]*?)\]/)||[])[1];
+    if(block===undefined) return {err:'error: setup.py: could not find entry_points console_scripts list'};
+    const re=/['"]\s*([\w-]+)\s*=\s*([\w.]+):(\w+)\s*['"]/g; let m;
+    const quoted=(block.match(/['"][^'"]*['"]/g)||[]);
+    if(quoted.length>1 && /['"]\s*\n\s*['"]/.test(block)) return {err:'  File "setup.py", line 24\n    SyntaxError: invalid syntax. Perhaps you forgot a comma?'};
+    while((m=re.exec(block))){ const file=p.dir+'/'+m[2].replace(/\./g,'/')+'.py';
+      rec.exes[m[1]]={src:file, symlink:sym, snap:isFile(file)?get(file).s:null, func:m[3]};
+      mkdirp(inst+'/'+p.name+'/lib/'+p.name); write(inst+'/'+p.name+'/lib/'+p.name+'/'+m[1],'#!/usr/bin/python3\n# '+(sym?'linked to ':'copy of ')+file+'\n'); }
+  }
+  INST[inst][p.name]=rec; return {};
+}
+
+let driver=null;          // {tab, titan:{name}|null, sonars:[{label,ping,echo}]}
+let motor=0, motorFrom=null;
+const fakes={};           // topic -> value (from ros2 topic pub)
+const nodes=[];           // running python nodes
+function topics(){
+  const L=[];
+  if(driver){ if(driver.titan) for(let k=0;k<4;k++){ const b='/'+driver.titan+'/m_'+k; L.push([b+'/cmd','std_msgs/msg/Float64'],[b+'/encoder','std_msgs/msg/Float64'],[b+'/rpm','std_msgs/msg/Float64']); }
+    driver.sonars.forEach(s=>L.push(['/'+s.label+'/range','sensor_msgs/msg/Range'])); L.push(['/battery','sensor_msgs/msg/BatteryState']); }
+  nodes.forEach(n=>{ if(n.a.pub) L.push([n.a.pub,'std_msgs/msg/Float64']); if(n.a.sub) L.push([n.a.sub,'sensor_msgs/msg/Range']); });
+  for(const k in fakes) L.push([k, fakes[k].type]);
+  L.push(['/parameter_events','rcl_interfaces/msg/ParameterEvent'],['/rosout','rcl_interfaces/msg/Log']);
+  const seen={}; return L.filter(([n])=>seen[n]?false:(seen[n]=1)).sort((a,b)=>a[0].localeCompare(b[0]));
+}
+function rangeOf(topic){ if(fakes[topic]&&fakes[topic].type==='sensor_msgs/msg/Range') return fakes[topic].v;
+  if(driver&&driver.sonars.some(s=>'/'+s.label+'/range'===topic)){ const cm=+hand.value; return cm>=150?Infinity:cm/100; }
+  return null; }
+
+/* tiny YAML reader: enough to catch indentation mistakes like the real one */
+function parseYaml(txt){
+  const root={}, stack=[{ind:-1,o:root}]; const lines=txt.split('\n');
+  for(let i=0;i<lines.length;i++){ let L=lines[i];
+    if(/^\s*\t/.test(L)) return {err:`while scanning for the next token found character '\\t' that cannot start any token (line ${i+1})`};
+    L=L.replace(/\s+#.*$/,'').replace(/^\s*#.*$/,''); if(!L.trim()) continue;
+    const m=L.match(/^( *)([A-Za-z0-9_]+):(.*)$/);
+    if(!m) return {err:`mapping values are not allowed here / could not find expected ':' (line ${i+1})`};
+    if(m[3]&&!/^\s/.test(m[3])) return {err:`could not find expected ':' (line ${i+1}). Put a space after the colon.`};
+    const ind=m[1].length; while(stack[stack.length-1].ind>=ind) stack.pop();
+    const par=stack[stack.length-1].o, v=m[3].trim();
+    if(v===''){ const o={}; par[m[2]]=o; stack.push({ind,o}); } else par[m[2]]=val(v);
+  }
+  return {data:root};
+  function val(v){ if(v.startsWith('[')) return v.replace(/^\[|\]$/g,'').split(',').map(s=>s.trim().replace(/^["']|["']$/g,'')).filter(Boolean);
+    if(v.startsWith('{')){ const o={}; v.replace(/^\{|\}$/g,'').split(',').forEach(p=>{ const [k,...r]=p.split(':'); if(k&&r.length) o[k.trim()]=val(r.join(':').trim()); }); return o; }
+    if(v==='true') return true; if(v==='false') return false; if(/^-?\d+(\.\d+)?$/.test(v)) return +v; return v.replace(/^["']|["']$/g,''); }
+}
+function driverCfg(abs){
+  const y=parseYaml(get(abs).s); if(y.err) return {err:y.err};
+  const P=((y.data.control_server||{}).ros__parameters)||{};
+  const cfg={titan:null,sonars:[],warn:[]};
+  const ti=P.titan; if(ti&&ti.enabled===true){ const nm=(ti.sensors||[])[0]; if(nm&&ti[nm]) cfg.titan=nm; else cfg.warn.push('Titan enabled but no sensor settings found'); }
+  const us=P.ultrasonic; if(us&&us.enabled===true) (us.sensors||[]).forEach(l=>{ const s=us[l];
+    if(s&&typeof s==='object'&&s.ping!==undefined&&s.echo!==undefined) cfg.sonars.push({label:l,ping:s.ping,echo:s.echo});
+    else cfg.warn.push(`Ultrasonic '${l}' listed in sensors, but has no ping/echo settings`); });
+  return cfg;
+}
+function pkgOf(t,name){ return t.env.pkgs[name] || null; }
+
+CMDS.ros2=(t,a)=>{
+  if(!t.env.ros) return out(t,'ros2: command not found','e');
+  const sub=a[0];
+  if(!sub) return out(t,'usage: ros2 [-h] Call `ros2 <command> -h` for more detailed usage. ...','m');
+  if(sub==='pkg') return ros2pkg(t,a.slice(1));
+  if(sub==='topic') return ros2topic(t,a.slice(1));
+  if(sub==='run') return ros2run(t,a.slice(1));
+  if(sub==='launch') return ros2launch(t,a.slice(1));
+  if(sub==='node'&&a[1]==='list'){ if(driver) out(t,'/control_server'); nodes.forEach(n=>out(t,'/'+n.name)); return; }
+  if(sub==='interface'&&a[1]==='show') return ifaceShow(t,a[2]);
+  out(t,`ros2: error: argument Call \`ros2 <command> -h\` for more detailed usage.: invalid choice: '${sub}'`,'e');
+};
+function ros2pkg(t,a){
+  if(a[0]==='list'){ const s=new Set([...CORE, ...Object.keys(t.env.pkgs)]); [...s].sort().forEach(p=>out(t,p)); return; }
+  if(a[0]!=='create') return out(t,'usage: ros2 pkg create | list','e');
+  let type='ament_cmake', deps=[], name=null;
+  for(let i=1;i<a.length;i++){ if(a[i]==='--build-type') type=a[++i]||'';
+    else if(a[i]==='--dependencies'){ while(a[i+1]&&!a[i+1].startsWith('--')) deps.push(a[++i]); }
+    else if(a[i].startsWith('--')){ i++; } else if(!name) name=a[i]; }
+  if(!name) return out(t,'ros2 pkg create: error: the following arguments are required: package_name','e');
+  if(!['ament_python','ament_cmake'].includes(type)) return out(t,`ros2 pkg create: error: argument --build-type: invalid choice: '${type}' (choose from 'cmake', 'ament_cmake', 'ament_python')`,'e');
+  if(!/^[a-z][a-z0-9_]*$/.test(name)) return out(t,`'${name}' is not a valid package name: use lowercase letters, numbers and _ only`,'e');
+  const dir=t.cwd+'/'+name; if(get(dir)) return out(t,`Aborted!\nThe directory already exists: ./${name}\nEither remove the directory or choose a different destination directory or package name`,'e');
+  ['going to create a new package','package name: '+name,'destination directory: '+t.cwd,'package format: 3','version: 0.0.0',
+   "description: TODO: Package description","maintainer: ['vmx <vmx@todo.todo>']","licenses: ['TODO: License declaration']",'build type: '+type,
+   'dependencies: ['+deps.map(d=>`'${d}'`).join(', ')+']','creating folder ./'+name,'creating ./'+name+'/package.xml'].forEach(l=>out(t,l));
+  mkdirp(dir); write(dir+'/package.xml',pkgXml(name,deps,type));
+  if(type==='ament_python'){ mkdirp(dir+'/'+name); write(dir+'/'+name+'/__init__.py',''); mkdirp(dir+'/resource'); write(dir+'/resource/'+name,'');
+    mkdirp(dir+'/test'); write(dir+'/test/test_flake8.py',''); write(dir+'/setup.py',setupPy(name)); write(dir+'/setup.cfg',`[develop]\nscript_dir=$base/lib/${name}\n[install]\ninstall_scripts=$base/lib/${name}\n`);
+    ['creating source folder','creating folder ./'+name+'/'+name,'creating ./'+name+'/setup.py','creating ./'+name+'/setup.cfg','creating folder ./'+name+'/resource','creating ./'+name+'/resource/'+name,'creating ./'+name+'/'+name+'/__init__.py','creating folder ./'+name+'/test'].forEach(l=>out(t,l)); }
+  else { write(dir+'/CMakeLists.txt','cmake_minimum_required(VERSION 3.8)\nproject('+name+')\n'); mkdirp(dir+'/src'); mkdirp(dir+'/include/'+name);
+    out(t,'creating ./'+name+'/CMakeLists.txt'); tip(t,'That is a <b>C++</b> package. For Python add <code>--build-type ament_python</code>.'); }
+  if(!t.cwd.endsWith('/src')) tip(t,'Packages normally live in <code>~/studica_ws/src</code>. You created this one in <code>'+esc(short(t.cwd))+'</code>.');
+}
+function ifaceShow(t,ty){
+  const M={'sensor_msgs/msg/Range':`# Single range reading from an active ranger
+uint8 ULTRASOUND=0
+uint8 INFRARED=1
+std_msgs/Header header
+uint8 radiation_type
+float32 field_of_view
+float32 min_range
+float32 max_range
+float32 range        # distance in metres (inf = nothing seen)`,
+  'std_msgs/msg/Float64':'float64 data',
+  'geometry_msgs/msg/Twist':'Vector3  linear\n\tfloat64 x\n\tfloat64 y\n\tfloat64 z\nVector3  angular\n\tfloat64 x\n\tfloat64 y\n\tfloat64 z'};
+  if(!M[ty]) return out(t,`The passed interface type is invalid: ${ty||''}. Try sensor_msgs/msg/Range`,'e');
+  M[ty].split('\n').forEach(l=>out(t,l));
+}
+function ros2launch(t,a){
+  const [pkg,file,...rest]=a;
+  if(!pkg||!file) return out(t,'usage: ros2 launch PACKAGE LAUNCH_FILE [arg:=value ...]','e');
+  const inst=pkgOf(t,pkg); if(!inst) return out(t,`Package '${pkg}' not found: "package '${pkg}' not found, searching: ['/opt/ros/humble']"`,'e');
+  if(pkg!=='studica_control'||file!=='studica_launch.py')
+    return out(t,`file '${file}' was not found in the share directory of package '${pkg}' which is at '${inst}/${pkg}/share/${pkg}'`,'e');
+  let params=inst+'/studica_control/share/studica_control/config/params.yaml';
+  for(const r of rest){ const m=r.match(/^([\w]+):=(.*)$/); if(!m) return out(t,`malformed launch argument '${r}', expected format '<name>:=<value>'`,'e');
+    if(m[1]==='params_file'){ params=m[2].startsWith('/')?m[2]:resolve(m[2],t.cwd);
+      if(m[2].startsWith('~')) { out(t,`[ERROR] [launch]: Caught exception in launch: params file '${m[2]}' does not exist`,'e');
+        return tip(t,'<code>~</code> is NOT expanded after <code>:=</code>. Use <code>$HOME/</code> instead.'); } } }
+  if(driver) return out(t,'[ERROR] [control_server]: Failed to open CAN bus: device busy (is another driver already running?)','e');
+  if(!isFile(params)) return out(t,`[ERROR] [launch]: Caught exception in launch: params file '${params}' does not exist`,'e');
+  const cfg=driverCfg(params);
+  out(t,'[INFO] [launch]: All log files can be found below /home/vmx/.ros/log/2026-11-27-14-21-08-vmx');
+  out(t,'[INFO] [launch]: Default logging verbosity is set to INFO');
+  if(cfg.err){ out(t,`[ERROR] [manual_composition-1]: Failed to parse parameters: ${params}\n  ${cfg.err}`,'e'); out(t,'[ERROR] [manual_composition-1]: process has died [pid 2345, exit code 1]','e'); return; }
+  out(t,'[INFO] [manual_composition-1]: process started with pid [2345]');
+  driver={tab:t, titan:cfg.titan, sonars:cfg.sonars};
+  const L=s=>out(t,'[manual_composition-1] [INFO] [control_server]: '+s);
+  if(cfg.titan) L(`Titan '${cfg.titan}' ready → /${cfg.titan}/m_0/cmd … m_3/cmd`);
+  cfg.sonars.forEach(s=>L(`Ultrasonic '${s.label}' ready (ping ${s.ping}, echo ${s.echo}) → /${s.label}/range`));
+  cfg.warn.forEach(w=>out(t,'[manual_composition-1] [WARN] [control_server]: '+w,'w'));
+  if(!cfg.titan&&!cfg.sonars.length){ L('No components enabled.'); tip(t,'Nothing is switched on. Did you pass <b>your</b> YAML with <code>params_file:=</code>? Is <code>enabled: true</code> indented correctly?'); }
+  setProc(t,{name:'driver', stop(){ out(t,'^C[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)','m');
+    out(t,'[INFO] [manual_composition-1]: process has finished cleanly [pid 2345]'); driver=null; motor=0; endProc(t); updateRobot(); }});
+  updateRobot(); save();
+}
+function ros2topic(t,a){
+  const sub=a[0];
+  if(sub==='list'){ topics().forEach(([n])=>out(t,n)); return; }
+  if(sub==='info'){ const tp=topics().find(x=>x[0]===a[1]); if(!tp) return out(t,`Unknown topic '${a[1]||''}'`,'e'); out(t,'Type: '+tp[1]); return; }
+  if(sub==='echo'){ const name=a[1]; if(!name) return out(t,'usage: ros2 topic echo TOPIC','e');
+    const tp=topics().find(x=>x[0]===name);
+    if(!tp){ out(t,`WARNING: topic [${name}] does not appear to be published yet`,'w'); out(t,'Could not determine the type for the passed topic','e');
+      if(!driver) tip(t,'Is the driver running? Start it first (in another terminal).'); return; }
+    let k=0; setProc(t,{name:'echo', topic:name, type:tp[1], tick(){ if(k++%2) return;
+      if(tp[1]==='sensor_msgs/msg/Range'){ const r=rangeOf(name); if(r===null) return;
+        const fid=(name.split('/')[1]||'')+'_link';
+        out(t,`header:\n  frame_id: ${fid}\nmin_range: 0.02\nmax_range: 4.0\nrange: ${r===Infinity?'inf':r.toFixed(2)}\n---`);
+        if(r<0.2) flagsSet('echoClose');
+      } else if(tp[1]==='std_msgs/msg/Float64'){
+        if(/\/cmd$/.test(name)){ if(motorFrom||fakes[name]) out(t,`data: ${(+motor).toFixed(1)}\n---`); }
+        else if(/encoder$/.test(name)&&driver){ out(t,`data: ${(encoder).toFixed(3)}\n---`); }
+        else if(/rpm$/.test(name)&&driver){ out(t,`data: ${(motor*280).toFixed(1)}\n---`); }
+      } else out(t,'(simulator) this message type is not shown here','m');
+    }, stop(){ out(t,'^C','m'); endProc(t); }});
+    return; }
+  if(sub==='pub'){
+    let once=false, rate=1, pos=[];
+    for(let i=1;i<a.length;i++){ if(a[i]==='--once'||a[i]==='-1') once=true; else if(a[i]==='-r'||a[i]==='--rate') rate=+a[++i]||1; else pos.push(a[i]); }
+    const [topic,type,body]=pos;
+    if(!topic||!type) return out(t,'usage: ros2 topic pub [--once | -r RATE] TOPIC TYPE "{field: value}"','e');
+    const okTypes={'sensor_msgs/msg/Range':'range','std_msgs/msg/Float64':'data'};
+    if(!okTypes[type]) return out(t,`The passed message type '${type}' is invalid (simulator knows sensor_msgs/msg/Range and std_msgs/msg/Float64)`,'e');
+    const ex=topics().find(x=>x[0]===topic); if(ex&&ex[1]!==type) return out(t,`Error: topic '${topic}' already uses type ${ex[1]}, not ${type}`,'e');
+    const fm=(body||'').match(new RegExp(okTypes[type]+'\\s*:\\s*(-?[\\d.]+|inf)'));
+    if(body&&!fm) return out(t,`Failed to populate field: '${type.split('/').pop()}' object has no attribute '${(body.match(/\{\s*(\w+)/)||[])[1]||'?'}'`,'e');
+    const v=fm?(fm[1]==='inf'?Infinity:+fm[1]):0;
+    const fieldName=okTypes[type];
+    out(t,'publisher: beginning loop');
+    const apply=()=>{ fakes[topic]={v,type}; if(type==='std_msgs/msg/Float64'&&driver&&driver.titan&&topic==='/'+driver.titan+'/m_0/cmd'){ motor=v; motorFrom='pub'; } updateRobot(); };
+    let n=0; const pubLine=()=>out(t,`publishing #${++n}: ${type.replace('/msg/','.msg.').replace(/\//g,'.')}(${fieldName}=${v})`);
+    apply(); pubLine();
+    if(once){ setTimeout(()=>{ if(type==='sensor_msgs/msg/Range') delete fakes[topic]; updateRobot(); },1200);
+      if(type==='std_msgs/msg/Float64'&&v!==0&&driver&&driver.titan) tip(t,'You sent ONE message, but the driver keeps repeating the last speed. The motor will keep spinning until something sends 0.');
+      return; }
+    let k=0; setProc(t,{name:'pub', tick(){ k++; if(k%Math.max(1,Math.round(2.8/rate))===0) pubLine(); },
+      stop(){ out(t,'^C','m'); if(type==='sensor_msgs/msg/Range') delete fakes[topic]; else delete fakes[topic]; endProc(t); updateRobot(); }});
+    return; }
+  out(t,`ros2 topic: invalid choice: '${sub||''}' (choose from 'echo', 'info', 'list', 'pub')`,'e');
+}
+function analyze(code){
+  const has=r=>r.test(code);
+  return { superOk:has(/super\(\)\s*\.\s*__init__\s*\(/),
+    usesRange:has(/\bRange\b/), impRange:has(/from\s+sensor_msgs\.msg\s+import\s+[^\n]*\bRange\b/),
+    usesF64:has(/\bFloat64\b/), impF64:has(/from\s+std_msgs\.msg\s+import\s+[^\n]*\bFloat64\b/),
+    impRclpy:has(/^\s*import\s+rclpy/m),
+    sub:(code.match(/create_subscription\(\s*\w+\s*,\s*['"]([^'"]+)['"]/)||[])[1],
+    pub:(code.match(/create_publisher\(\s*\w+\s*,\s*['"]([^'"]+)['"]/)||[])[1],
+    thr:+((code.match(/msg\.range\s*<\s*([\d.]+)/)||[])[1]||0.2),
+    go:+((code.match(/else\s*:\s*\n\s*speed\s*=\s*(-?[\d.]+)/)||[])[1]||0.3),
+    stopsOnExit:has(/finally\s*:[\s\S]*publish\(\s*Float64\(\s*data\s*=\s*0(\.0*)?\s*\)/),
+    hasMain:has(/^def\s+main\s*\(/m), name:(code.match(/super\(\)\s*\.\s*__init__\s*\(\s*['"]([^'"]+)/)||[])[1]||'node' };
+}
+function ros2run(t,a){
+  const [pkg,exe]=a; if(!pkg||!exe) return out(t,'usage: ros2 run PACKAGE EXECUTABLE','e');
+  const inst=pkgOf(t,pkg);
+  if(!inst){ out(t,`Package '${pkg}' not found`,'e');
+    if(INST[WS+'/install']&&INST[WS+'/install'][pkg]) tip(t,'It IS built, but this terminal doesn\'t know yet. Run <code>source install/local_setup.bash</code> (from ~/studica_ws).');
+    else tip(t,'Did you build it? <code>cd ~/studica_ws && colcon build --packages-select '+esc(pkg)+'</code>'); return; }
+  const rec=INST[inst][pkg], e=rec&&rec.exes[exe];
+  if(!e){ out(t,'No executable found','e'); tip(t,'Check the <code>console_scripts</code> line in <code>setup.py</code>, then <b>rebuild</b>, then <b>source</b>.'); return; }
+  const code=e.symlink?(isFile(e.src)?get(e.src).s:null):e.snap;
+  const tb=s=>{ out(t,`Traceback (most recent call last):\n  File "${inst}/${pkg}/lib/${pkg}/${exe}", line 33, in <module>\n    sys.exit(load_entry_point('${pkg}', 'console_scripts', '${exe}')())`,'e'); out(t,s,'e'); out(t,`[ros2run]: Process exited with failure 1`,'e'); };
+  if(code===null) return tb(`ModuleNotFoundError: No module named '${e.src.split('/').slice(-2).join('.').replace(/\.py$/,'')}'`);
+  const A=analyze(code);
+  if(!A.impRclpy) return tb("NameError: name 'rclpy' is not defined");
+  if(!A.hasMain) return tb(`AttributeError: module has no attribute '${e.func}'`);
+  if(A.usesRange&&!A.impRange) return tb("NameError: name 'Range' is not defined");
+  if(A.usesF64&&!A.impF64) return tb("NameError: name 'Float64' is not defined");
+  if(!A.superOk){ tb(`AttributeError: '${(code.match(/class\s+(\w+)/)||[])[1]||'Node'}' object has no attribute '_default_callback_group'`);
+    return tip(t,'Looks like <code>super().__init__(\'…\')</code> is missing from <code>__init__</code>.'); }
+  if(!A.sub||!A.pub){ out(t,'(simulator) this node runs, but the simulator only animates sonar → motor nodes.','m'); }
+  const nd={name:A.name, a:A, tab:t, k:0, quiet:0, last:null};
+  nodes.push(nd);
+  setProc(t,{name:'node', node:nd, tick(){ const r=A.sub?rangeOf(A.sub):null;
+      if(r===null){ if(++nd.quiet===10) out(t,`(simulator) nothing is publishing ${A.sub||'its topic'} yet. Is the driver running with that sonar?`,'m'); return; }
+      nd.quiet=0; const sp=(r>0&&r<A.thr)?0.0:A.go; nd.last=sp;
+      if(driver&&driver.titan&&A.pub==='/'+driver.titan+'/m_0/cmd'){ motor=sp; motorFrom='node'; }
+      if(nd.k++%2===0) out(t,`[INFO] [1732688468.${String(Date.now()%1e9).padStart(9,'0')}] [${A.name}]: ${r===Infinity?'inf':r.toFixed(2)} m -> motor ${sp.toFixed(1)}`);
+      if(sp===0&&r<A.thr&&motor===0) flagsSet('nodeStop');
+      if(A.pub&&driver&&driver.titan&&A.pub!=='/'+driver.titan+'/m_0/cmd'&&nd.k===3) out(t,`(simulator) you publish to ${A.pub}, but the motor listens on /${driver.titan}/m_0/cmd`,'m');
+    },
+    stop(){ out(t,'^C','m'); nodes.splice(nodes.indexOf(nd),1);
+      if(A.stopsOnExit){ if(motorFrom==='node'){ motor=0; } }
+      else if(motorFrom==='node'&&motor!==0){ tip(t,'Your node quit without sending 0, and the driver keeps repeating the last speed, so <b>the motor is still spinning!</b> Add the <code>finally:</code> stop line, or stop the driver.'); }
+      endProc(t); updateRobot(); }});
+}
+
+/* ============================================================
+   6. PROCESSES + SIMULATION TICK
+   ============================================================ */
+function setProc(t,p){ t.proc=p; syncInput(); renderTabs(); }
+function endProc(t){ t.proc=null; syncInput(); renderTabs(); if(t===T()) setTimeout(()=>inp.focus(),0); }
+function ctrlC(){ const t=T(); if(t.proc){ t.proc.stop(); missionEvent({type:'ctrlc',tab:t}); }
+  else { print(t,prompt(t)+esc(inp.value)+'^C'); inp.value=''; } }
+let encoder=0;
+setInterval(()=>{ tabs.forEach(t=>{ if(t.proc&&t.proc.tick) t.proc.tick(); });
+  if(driver&&driver.titan) encoder+=motor*0.05; updateRobot(); },350);
+
+const hand=document.getElementById('hand');
+hand.oninput=()=>{ document.getElementById('handVal').textContent=+hand.value>=150?'nothing':hand.value+' cm'; };
+function updateRobot(){
+  const sonar=driver&&driver.sonars.length, mot=driver&&driver.titan;
+  document.getElementById('robot').classList.toggle('show',!!(sonar||mot));
+  document.getElementById('handBox').classList.toggle('show',!!sonar);
+  document.getElementById('motorBox').classList.toggle('show',!!mot);
+  const w=document.getElementById('wheel'); w.classList.toggle('spin',!!mot&&motor!==0); w.classList.toggle('rev',motor<0);
+  w.style.animationDuration=(0.25/Math.max(0.1,Math.abs(motor)))+'s';
+  document.getElementById('motorVal').textContent='m_0: '+(+motor).toFixed(1);
+}
+
+/* ============================================================
+   7. NANO EDITOR
+   ============================================================ */
+const nano=document.getElementById('nano'), ntext=document.getElementById('ntext');
+let nanoPath=null, nanoOrig='';
+function templateFor(p){ const f=p.split('/').pop();
+  if(f.endsWith('.yaml')&&p.includes('/auto_wander/')) return T_YAML;
+  if(f==='sonar_motor.py') return T_CODE;
+  if(f==='setup.py'&&p.includes('/auto_wander/')) return T_SETUP;
+  return null; }
+function openNano(p){ const n=get(p);
+  if(n&&n.t==='d'){ out(T(),`(nano) "${short(p)}" is a directory`,'e'); return; }
+  nanoPath=p; nanoOrig=n?n.s:''; ntext.value=nanoOrig;
+  document.getElementById('nname').textContent=short(p)+(n?'':' (New File)');
+  document.getElementById('nstatus').textContent=n?`[ Read ${nanoOrig.split('\n').length-1} lines ]`:'[ New File ]';
+  document.getElementById('ntpl').style.display=templateFor(p)?'':'none';
+  document.getElementById('nask').classList.remove('show');
+  nano.classList.add('open'); setTimeout(()=>ntext.focus(),50); }
+function nanoSave(){ if(!isDir(split(nanoPath)[0])){ document.getElementById('nstatus').textContent=`[ Error writing ${short(nanoPath)}: No such file or directory ]`; return false; }
+  write(nanoPath,ntext.value); nanoOrig=ntext.value; document.getElementById('nname').textContent=short(nanoPath);
+  document.getElementById('nstatus').textContent=`[ Wrote ${ntext.value.split('\n').length} lines ]`; save(); missionEvent({type:'save',path:nanoPath}); return true; }
+function nanoClose(){ nano.classList.remove('open'); nanoPath=null; inp.focus(); missionEvent({type:'nanoclose'}); }
+document.getElementById('nsave').onclick=nanoSave;
+document.getElementById('nexit').onclick=()=>{ if(ntext.value!==nanoOrig) document.getElementById('nask').classList.add('show'); else nanoClose(); };
+document.getElementById('nask').onclick=e=>{ const a=e.target.dataset.a; if(!a) return;
+  if(a==='y'){ if(nanoSave()) nanoClose(); } else if(a==='n') nanoClose(); else document.getElementById('nask').classList.remove('show'); };
+document.getElementById('ntpl').onclick=()=>{ const tp=templateFor(nanoPath); if(tp){ ntext.value=tp; document.getElementById('nstatus').textContent='[ Lesson code inserted. Now ^O Save ]'; } };
+ntext.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key.toLowerCase()==='o'){ e.preventDefault(); nanoSave(); }
+  else if(e.ctrlKey&&e.key.toLowerCase()==='x'){ e.preventDefault(); document.getElementById('nexit').click(); }
+  else if(e.key==='Tab'){ e.preventDefault(); const s=ntext.selectionStart; ntext.setRangeText('    ',s,ntext.selectionEnd,'end'); } });
+
+/* ============================================================
+   8. INPUT: keys, history, Tab completion
+   ============================================================ */
+const inp=document.getElementById('inp');
+let usedTab=false;
+function complete(){
+  const t=T(), v=inp.value, parts=v.split(' '), last=parts[parts.length-1], before=parts.slice(0,-1).filter(Boolean);
+  let opts=[], base=last, prefix='';
+  if(before.length===0) opts=Object.keys(CMDS).filter(c=>c.length>1);
+  else if(before[0]==='ros2'&&before.length===1) opts=['run','launch','topic','pkg','node','interface'];
+  else if(before[0]==='ros2'&&before[1]==='topic'&&before.length===2) opts=['list','echo','pub','info'];
+  else if(before[0]==='ros2'&&before[1]==='topic'&&before.length>=3) opts=topics().map(x=>x[0]).concat(['sensor_msgs/msg/Range','std_msgs/msg/Float64']);
+  else if(before[0]==='ros2'&&before[1]==='pkg'&&before.length===2) opts=['create','list'];
+  else if(before[0]==='ros2'&&(before[1]==='run'||before[1]==='launch')&&before.length===2) opts=Object.keys(t.env.pkgs);
+  else if(before[0]==='ros2'&&before[1]==='run'&&before.length===3){ const i=pkgOf(t,before[2]); opts=i?Object.keys(INST[i][before[2]].exes):[]; }
+  else if(before[0]==='ros2'&&before[1]==='launch'&&before.length===3) opts=before[2]==='studica_control'?['studica_launch.py']:[];
+  else if(before[0]==='colcon'&&before.length===1) opts=['build'];
+  else if(before[0]==='colcon') opts=['--packages-select','--symlink-install','auto_wander','studica_control'];
+  if(!opts.length||last.includes('/')||(before.length&&!before[0].startsWith('ros2')&&before[0]!=='colcon')){
+    // path completion (also after "params_file:=")
+    let w=last, keep=''; const m=w.match(/^(.*:=)(.*)$/); if(m){ keep=m[1]; w=m[2]; }
+    const exp=w.replace(/^\$HOME/,HOME); const slash=exp.lastIndexOf('/');
+    const dirPart=slash>=0?exp.slice(0,slash+1):'', frag=slash>=0?exp.slice(slash+1):exp;
+    const dn=get(resolve(dirPart||'.',t.cwd)); if(!dn||dn.t!=='d') return;
+    opts=names(dn,frag.startsWith('.')).map(k=>k+(dn.c[k].t==='d'?'/':''));
+    prefix=keep+w.slice(0,w.length-frag.length); base=frag;
+  }
+  const hits=opts.filter(o=>o.startsWith(base)); if(!hits.length) return;
+  let common=hits[0]; for(const h of hits) while(!h.startsWith(common)) common=common.slice(0,-1);
+  if(hits.length>1&&common===base){ print(t,prompt(t)+esc(v)); print(t,hits.map(esc).join('  ')); return; }
+  parts[parts.length-1]=prefix+common+(hits.length===1&&!common.endsWith('/')?' ':'');
+  inp.value=parts.join(' '); usedTab=true;
+}
+inp.addEventListener('keydown',e=>{
+  const t=T();
+  if(e.key==='Enter'){ e.preventDefault(); const v=inp.value; inp.value=''; const tabbed=usedTab; usedTab=false; lastTabbed=tabbed; exec(v); }
+  else if(e.key==='Tab'){ e.preventDefault(); complete(); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); if(t.hi>0){ t.hi--; inp.value=t.hist[t.hi]; } }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); if(t.hi<t.hist.length){ t.hi++; inp.value=t.hist[t.hi]||''; } }
+  else if(e.ctrlKey&&e.key.toLowerCase()==='c'&&inp.selectionStart===inp.selectionEnd){ e.preventDefault(); ctrlC(); }
+  else if(e.ctrlKey&&e.key.toLowerCase()==='l'){ e.preventDefault(); t.el.innerHTML=''; }
+});
+document.addEventListener('keydown',e=>{ if(e.ctrlKey&&e.key.toLowerCase()==='c'&&T().proc&&!nano.classList.contains('open')){ e.preventDefault(); ctrlC(); } });
+let lastTabbed=false;
+document.getElementById('go').onclick=()=>{ const v=inp.value; inp.value=''; lastTabbed=usedTab; usedTab=false; exec(v); inp.focus(); };
+document.getElementById('keys').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const t=T();
+  if(b.dataset.k==='tab'){ complete(); }
+  else if(b.dataset.k==='ctrlc'){ ctrlC(); }
+  else if(b.dataset.k==='up'){ if(t.hi>0){ t.hi--; inp.value=t.hist[t.hi]; } }
+  else if(b.dataset.k==='down'){ if(t.hi<t.hist.length){ t.hi++; inp.value=t.hist[t.hi]||''; } }
+  else if(b.dataset.k==='clear'){ t.el.innerHTML=''; }
+  else if(b.dataset.ins){ if(inp.disabled) return; const s=inp.selectionStart??inp.value.length; inp.setRangeText(b.dataset.ins,s,inp.selectionEnd??s,'end'); }
+  if(!inp.disabled) inp.focus({preventScroll:true});
+});
+termwrap.addEventListener('click',()=>{ if(!getSelection().toString()&&!inp.disabled) inp.focus({preventScroll:true}); });
+
+/* ============================================================
+   9. MISSIONS
+   ============================================================ */
+const P_PKG=WS+'/src/auto_wander', P_YAML=P_PKG+'/config/simple.yaml', P_CODE=P_PKG+'/auto_wander/sonar_motor.py', P_SETUP=P_PKG+'/setup.py';
+let FL={};  // event flags
+function flagsSet(k){ if(!FL[k]){ FL[k]=true; missionEvent({type:'flag',flag:k}); } }
+const cmdIs=(ev,c,sub)=>ev.type==='cmd'&&ev.cmd===c&&(!sub||ev.toks[1]===sub);
+const yamlOk=()=>{ if(!isFile(P_YAML)) return false; const c=driverCfg(P_YAML); return !c.err&&c.titan&&c.sonars.some(s=>s.label==='front_sonar'); };
+const codeOk=()=>isFile(P_CODE)&&(a=>a.superOk&&a.sub==='/front_sonar/range'&&a.pub)(analyze(get(P_CODE).s));
+const setupOk=()=>isFile(P_SETUP)&&/['"]\s*sonar_motor\s*=\s*auto_wander\.sonar_motor:main\s*['"]/.test(get(P_SETUP).s);
+const builtOk=()=>{ const r=(INST[WS+'/install']||{}).auto_wander; return !!(r&&r.exes.sonar_motor); };
+const pkgOk=()=>isFile(P_PKG+'/package.xml')&&isFile(P_SETUP)&&['rclpy','sensor_msgs','std_msgs'].every(d=>get(P_PKG+'/package.xml').s.includes('<depend>'+d+'</depend>'));
+
+const MISSIONS=[
+{name:'Find your way',icon:'🧭',about:'pwd, ls, cd, Tab',steps:[
+ {txt:'Ask the computer <b>who you are</b>.',hint:'The command is literally "who am I", with no spaces.',ans:'whoami',ok:ev=>cmdIs(ev,'whoami')},
+ {txt:'Where are you standing? <b>Print your folder</b>.',hint:'print working directory → 3 letters.',ans:'pwd',ok:ev=>cmdIs(ev,'pwd')},
+ {txt:'What is in this folder? <b>List it</b>.',hint:'"list" → 2 letters.',ans:'ls',ok:ev=>cmdIs(ev,'ls')&&ev.tab.cwd===HOME},
+ {txt:'Walk into the robot workspace <code>studica_ws</code>.',hint:'change directory + the folder name.',ans:'cd studica_ws',ok:ev=>T().cwd===WS},
+ {txt:'Look inside. Can you spot <code>src</code>, <code>build</code>, <code>install</code>, <code>log</code>?',hint:'Same list command as before.',ans:'ls',ok:ev=>cmdIs(ev,'ls')&&ev.tab.cwd===WS},
+ {txt:'Go into <code>src</code>, the folder with all the code.',hint:'cd + folder name.',ans:'cd src',ok:ev=>T().cwd===WS+'/src'},
+ {txt:'Go back <b>up one</b> folder.',hint:'Two dots mean "one folder up".',ans:'cd ..',ok:ev=>cmdIs(ev,'cd')&&T().cwd===WS},
+ {txt:'Use <b>Tab</b>! Type <code>cd sr</code>, tap <b>Tab ⇥</b> to finish the word, then press Enter.',hint:'Tab completes names so you make fewer typos.',ans:'cd sr',fill:true,ok:ev=>cmdIs(ev,'cd')&&lastTabbed&&T().cwd===WS+'/src'},
+ {txt:'Jump straight <b>home</b>, from anywhere, in one command.',hint:'~ means your home folder.',ans:'cd ~',ok:ev=>cmdIs(ev,'cd')&&T().cwd===HOME}]},
+{name:'Create your package',icon:'📦',about:'ros2 pkg create',steps:[
+ {txt:'Go to the workspace <code>src</code> folder in <b>one</b> command.',hint:'Use the full path that starts with ~/',ans:'cd ~/studica_ws/src',ok:ev=>T().cwd===WS+'/src'},
+ {txt:'Create a <b>Python</b> package <code>auto_wander</code> that depends on <code>rclpy</code>, <code>sensor_msgs</code> and <code>std_msgs</code>.',hint:'ros2 pkg create --build-type ament_python NAME --dependencies …',ans:'ros2 pkg create --build-type ament_python auto_wander --dependencies rclpy sensor_msgs std_msgs',ok:()=>pkgOk()},
+ {txt:'See <b>everything</b> it made, all the way down.',hint:'ls with a capital -R (recursive).',ans:'ls -R auto_wander',ok:ev=>(cmdIs(ev,'ls')&&ev.toks.some(x=>/^-\w*R/.test(x)))||cmdIs(ev,'tree')},
+ {txt:'Make a <code>config</code> folder inside the package (next to <code>setup.py</code>).',hint:'mkdir + path.',ans:'mkdir auto_wander/config',ok:()=>isDir(P_PKG+'/config')}]},
+{name:'Switch on the hardware',icon:'🔌',about:'YAML with nano',steps:[
+ {txt:'Open <code>simple.yaml</code> in the config folder with <b>nano</b>. Tap <b>📋 Insert lesson code</b>, then <b>Save</b> and <b>Exit</b>.',hint:'nano + the path to the file (it will be a new file).',ans:'nano ~/studica_ws/src/auto_wander/config/simple.yaml',ok:ev=>ev.type==='nanoclose'&&yamlOk()},
+ {txt:'Print the file to check what you saved.',hint:'cat shows a file.',ans:'cat ~/studica_ws/src/auto_wander/config/simple.yaml',ok:ev=>cmdIs(ev,'cat')&&ev.toks.some(x=>x.endsWith('simple.yaml'))}]},
+{name:'Write the code',icon:'🐍',about:'sonar_motor.py + setup.py',steps:[
+ {txt:'Create <code>sonar_motor.py</code> in the <b>inner</b> <code>auto_wander</code> folder. Insert the lesson code, Save, Exit.',hint:'The path has auto_wander twice: package/auto_wander/sonar_motor.py',ans:'nano ~/studica_ws/src/auto_wander/auto_wander/sonar_motor.py',ok:ev=>ev.type==='nanoclose'&&codeOk()},
+ {txt:'Register the program in <code>setup.py</code> so <code>ros2 run</code> can find it. Insert the lesson code, Save, Exit.',hint:'setup.py is in the OUTER auto_wander folder.',ans:'nano ~/studica_ws/src/auto_wander/setup.py',ok:ev=>ev.type==='nanoclose'&&setupOk()}]},
+{name:'Build & source',icon:'🔥',about:'colcon build, source',steps:[
+ {txt:'Go to the workspace <b>root</b>. (Never build inside src!)',hint:'The folder above src.',ans:'cd ~/studica_ws',ok:ev=>T().cwd===WS},
+ {txt:'Build <b>only</b> your package, with <b>symlinks</b>.',hint:'colcon build --packages-select NAME --symlink-install',ans:'colcon build --packages-select auto_wander --symlink-install',ok:ev=>ev.type==='build'&&builtOk()},
+ {txt:'Tell <b>this</b> terminal about the new build.',hint:'source the local_setup.bash inside install/',ans:'source install/local_setup.bash',ok:ev=>!!T().env.pkgs.auto_wander},
+ {txt:'Prove ROS can see <code>auto_wander</code>: list packages, filtered with grep.',hint:'ros2 pkg list | grep word',ans:'ros2 pkg list | grep auto',ok:ev=>cmdIs(ev,'ros2','pkg')&&ev.toks[2]==='list'}]},
+{name:'Start the driver',icon:'🚦',about:'ros2 launch, topic list/echo',steps:[
+ {txt:'Start the Studica driver with <b>your</b> YAML.',hint:'ros2 launch studica_control studica_launch.py params_file:=$HOME/… (~ does not work after :=)',ans:'ros2 launch studica_control studica_launch.py params_file:=$HOME/studica_ws/src/auto_wander/config/simple.yaml',ok:()=>driver&&driver.sonars.some(s=>s.label==='front_sonar')},
+ {txt:'The driver keeps this terminal busy. Open a <b>second terminal</b> with <b>＋</b>.',hint:'The ＋ is next to the terminal tabs.',ok:()=>tabs.length>=2&&!T().proc},
+ {txt:'List all the topics.',hint:'ros2 topic …',ans:'ros2 topic list',ok:ev=>cmdIs(ev,'ros2','topic')&&ev.toks[2]==='list'},
+ {txt:'Watch the sonar topic. Then drag the <b>✋ slider</b> closer than <b>20 cm</b>.',hint:'ros2 topic echo + the topic name',ans:'ros2 topic echo /front_sonar/range',ok:()=>FL.echoClose},
+ {txt:'Stop the echo with <b>Ctrl+C</b>.',hint:'Tap the red Ctrl+C key.',ok:ev=>ev.type==='ctrlc'&&!T().proc}]},
+{name:'Run your node',icon:'🤖',about:'ros2 run, Ctrl+C',steps:[
+ {txt:'Run your node (in Terminal 2, while the driver runs in Terminal 1).',hint:'ros2 run PACKAGE EXECUTABLE',ans:'ros2 run auto_wander sonar_motor',ok:()=>nodes.length>0&&driver},
+ {txt:'The motor spins. Now bring your ✋ closer than <b>20 cm</b> to stop it.',hint:'Drag the slider left.',ok:()=>FL.nodeStop},
+ {txt:'Stop your node with <b>Ctrl+C</b>. Does the motor stop too?',hint:'Red Ctrl+C key.',ok:ev=>ev.type==='ctrlc'&&!nodes.length},
+ {txt:'Finally, stop the <b>driver</b>: switch to Terminal 1 and press Ctrl+C.',hint:'Tap the "Terminal 1" tab first.',ok:()=>!driver}]}
+];
+let mi=0, si=0, done=[];
+function prepare(m){ let made=false;
+  const ensure=(cond,fn)=>{ if(!cond()){ fn(); made=true; } };
+  if(m>=2) ensure(pkgOk,()=>{ mkdirp(P_PKG+'/auto_wander'); write(P_PKG+'/auto_wander/__init__.py',''); mkdirp(P_PKG+'/resource'); write(P_PKG+'/resource/auto_wander','');
+    write(P_PKG+'/package.xml',pkgXml('auto_wander',['rclpy','sensor_msgs','std_msgs'],'ament_python')); if(!isFile(P_SETUP)) write(P_SETUP,setupPy('auto_wander')); });
+  if(m>=2) ensure(()=>isDir(P_PKG+'/config'),()=>mkdirp(P_PKG+'/config'));
+  if(m>=3) ensure(yamlOk,()=>write(P_YAML,T_YAML));
+  if(m>=4){ ensure(codeOk,()=>write(P_CODE,T_CODE)); ensure(setupOk,()=>write(P_SETUP,T_SETUP)); }
+  if(m>=6) ensure(builtOk,()=>{ buildPkg(T(),WS,{name:'auto_wander',dir:P_PKG,type:'ament_python'},true); });
+  if(made){ tip(T(),'The simulator created the files from the earlier missions for you.'); save(); }
+}
+function startMission(m,keepStep){ mi=m; if(!keepStep) si=0; FL={}; if(m>=0) prepare(m); renderMission(); save(); }
+function renderMission(){
+  const box=document.getElementById('mission');
+  if(mi<0){ document.getElementById('mtitle').textContent='🎮 Free play';
+    document.getElementById('mstep').textContent=''; document.getElementById('mdots').innerHTML='';
+    document.getElementById('mtext').innerHTML='Try anything! Type <code>help</code> to see what works. Open <b>Missions ☰</b> for guided practice.';
+    document.querySelector('.mbtns').style.display='none'; return; }
+  document.querySelector('.mbtns').style.display='';
+  const M=MISSIONS[mi], s=M.steps[si];
+  document.getElementById('mtitle').textContent=M.icon+' '+M.name;
+  if(!s){ document.getElementById('mstep').textContent='complete!';
+    document.getElementById('mdots').innerHTML=M.steps.map(()=>'<i class="ok"></i>').join('');
+    document.getElementById('mtext').innerHTML='🏆 Mission complete! Loading the next one…';
+    document.querySelector('.mbtns').style.display='none'; return; }
+  document.getElementById('mstep').textContent=`step ${si+1}/${M.steps.length}`;
+  document.getElementById('mdots').innerHTML=M.steps.map((_,i)=>`<i class="${i<si?'ok':i===si?'now':''}"></i>`).join('');
+  document.getElementById('mtext').innerHTML=s.txt;
+  const h=document.getElementById('mhint'); h.classList.remove('show'); h.innerHTML='';
+  document.getElementById('ansBtn').style.display=s.ans?'':'none';
+}
+function missionEvent(ev){
+  if(mi<0) return; const M=MISSIONS[mi], s=M.steps[si]; if(!s) return; let ok=false;
+  try{ ok=s.ok(ev); }catch(e){ ok=false; }
+  if(!ok) return;
+  const box=document.getElementById('mission'); box.classList.remove('done'); void box.offsetWidth; box.classList.add('done');
+  si++;
+  if(si>=M.steps.length){ if(!done.includes(mi)) done.push(mi);
+    toast(`🏆 Mission complete: ${M.name}!`); confetti();
+    print(T(),`<span class="ok">✅ Mission "${esc(M.name)}" complete!</span>`);
+    if(mi+1<MISSIONS.length){ setTimeout(()=>{ print(T(),`<span class="tipl">➡️ Next mission: ${esc(MISSIONS[mi+1].name)}</span>`); startMission(mi+1); },1600); }
+    else setTimeout(()=>{ print(T(),'<span class="ok">🎓 You finished every mission! Free play is on: try breaking things on purpose.</span>'); startMission(-1); },1600);
+  } else { toast('✅ Nice!'); }
+  renderMission(); save();
+}
+document.getElementById('hintBtn').onclick=()=>{ const s=MISSIONS[mi].steps[si], h=document.getElementById('mhint'); h.innerHTML='💡 '+s.hint; h.classList.add('show'); };
+document.getElementById('ansBtn').onclick=()=>{ const s=MISSIONS[mi].steps[si], h=document.getElementById('mhint');
+  h.innerHTML='👀 <code>'+esc(s.ans)+'</code> <button class="ib" id="useAns" style="margin-left:4px">Put it in the box</button>'; h.classList.add('show');
+  document.getElementById('useAns').onclick=()=>{ if(!inp.disabled){ inp.value=s.ans; inp.focus(); } }; };
+document.getElementById('skipBtn').onclick=()=>{ const M=MISSIONS[mi]; si++; if(si>=M.steps.length){ startMission(mi+1<MISSIONS.length?mi+1:-1); } else { renderMission(); save(); } };
+document.getElementById('mcol').onclick=()=>{ const b=document.getElementById('mission'); b.classList.toggle('collapsed'); document.getElementById('mcol').textContent=b.classList.contains('collapsed')?'▸':'▾'; };
+
+/* menu */
+const menu=document.getElementById('menu');
+function renderMenu(){
+  menu.innerHTML='<h2>Missions</h2>'+MISSIONS.map((m,i)=>`<button class="mi" data-m="${i}"><span style="font-size:1.4rem">${m.icon}</span><span>${i+1}. ${m.name}<small>${m.about}</small></span><span class="st">${done.includes(i)?'✅':i===mi?'▶️':''}</span></button>`).join('')
+  +`<button class="mi" data-m="-1"><span style="font-size:1.4rem">🎮</span><span>Free play<small>no checks, try anything</small></span></button>
+   <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="ib" id="resetBtn">↺ Reset the robot's files</button><button class="ib" id="closeMenu">Close</button></p>
+   <p style="color:var(--muted);font-size:.85rem">This is a <b>practice copy</b> of the VMX. Nothing here touches a real robot, so experiment freely.</p>`;
+}
+document.getElementById('menuBtn').onclick=()=>{ renderMenu(); menu.classList.add('open'); };
+menu.addEventListener('click',e=>{
+  if(e.target.id==='closeMenu'||e.target===menu){ menu.classList.remove('open'); return; }
+  if(e.target.id==='resetBtn'){ if(confirm('Reset all files and missions to the start?')){ resetAll(); menu.classList.remove('open'); } return; }
+  const b=e.target.closest('[data-m]'); if(b){ menu.classList.remove('open'); startMission(+b.dataset.m); print(T(),`<span class="tipl">▶️ ${+b.dataset.m<0?'Free play':'Mission: '+esc(MISSIONS[+b.dataset.m].name)}</span>`); }
+});
+
+/* ============================================================
+   10. SAVE / LOAD / START
+   ============================================================ */
+function save(){ try{ localStorage.setItem('vmxsim', JSON.stringify({FS,INST,mi,si,done})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem('vmxsim')||'null'); if(s&&s.FS){ FS=s.FS; INST=s.INST; mi=s.mi; si=s.si; done=s.done||[]; return true; } }catch(e){} return false; }
+function resetAll(){ tabs.forEach(t=>{ if(t.proc&&t.proc.stop) try{t.proc.stop()}catch(e){} t.el.remove(); }); tabs=[]; tabSeq=0;
+  driver=null; motor=0; nodes.length=0; for(const k in fakes) delete fakes[k];
+  FS=freshFS(); INST=freshInst(); done=[]; newTab(); welcome(); startMission(0); updateRobot(); }
+function toast(s){ const el=document.getElementById('toast'); el.textContent=s; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1400); }
+function confetti(){ const cols=['#3ddc97','#4fb3ff','#ffe066','#ff7ad9','#ffb547'];
+  for(let i=0;i<50;i++){ const c=document.createElement('i'); c.className='confetti'; c.style.left=Math.random()*100+'vw';
+    c.style.background=cols[i%5]; c.style.animationDelay=Math.random()*.6+'s'; document.body.appendChild(c); setTimeout(()=>c.remove(),3500); } }
+function welcome(){ const t=T();
+  print(t,'<span class="ok">Welcome to the VMX practice terminal 🤖</span>');
+  print(t,'<span class="m">This is a pretend robot: type real commands, see real-looking results. Nothing can break.\nFollow the mission card above. Stuck? Tap 💡 Hint.</span>'); }
+
+if(!load()){ FS=freshFS(); INST=freshInst(); }
+newTab(); welcome();
+if(mi>=0&&mi<MISSIONS.length){ startMission(mi,true); } else { mi=-1; renderMission(); }
+hand.oninput();
+</script>
+</body>
+</html>
