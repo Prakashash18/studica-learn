@@ -25,6 +25,20 @@ This is a pretend VMX where students type the real commands and get realistic ou
 - 7 guided missions that check each step, with hints and a "show command" option
 - Common mistakes are taught on the spot: building inside `src/`, forgetting to `source`, `~` after `:=`, a missing `super().__init__`, and the motor that keeps spinning after Ctrl+C
 
+## 🧭 Wires to navigation
+**https://prakashash18.github.io/studica-learn/build/**
+
+One complete build in six chapters, with a tick-box per step, the expected output, and a "Not what you see?" fix list:
+
+1. Wire the Titan and motors (3D, one wire at a time)
+2. Wire the ultrasonic sensor (3D)
+3. Driver `params.yaml`, launch, test each part alone
+4. Create the `my_nav` package and run a first node
+5. Move the settings into your own `nav.yaml`
+6. Preview the navigation in 3D, then bench test, then floor test
+
+The result is a node with four states (DRIVE → TURN → DRIVE2 → DONE) that drives to a wall, stops, turns 90° and drives to the next wall. Assumes three omni wheels, one front ultrasonic on FlexDIO 8/9, and the driver in `~/studica_ws`.
+
 ## 🧩 Mini tutorials
 **https://prakashash18.github.io/studica-learn/tutorials.html**
 

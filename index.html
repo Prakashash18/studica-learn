@@ -826,6 +826,7 @@ go(sl){ const b=sl.querySelector('#copyBtn'); b.textContent='📋 Copy code';
 <p style="text-align:center"><a class="btn" href="simulator.html" style="display:inline-block;text-decoration:none">🧪 Practise in the terminal simulator</a></p>
 <p style="text-align:center"><a class="btn ghost" href="sensors/" style="display:inline-block;text-decoration:none">🔬 Explore every sensor in the Sensor Lab</a></p>
 <p style="text-align:center"><a class="btn ghost" href="tutorials.html" style="display:inline-block;text-decoration:none">🧩 Mini tutorials: one motor, one sensor at a time</a></p>
+<p style="text-align:center"><a class="btn ghost" href="build/" style="display:inline-block;text-decoration:none">🧭 Wires to navigation: the full build guide</a></p>
 <p style="text-align:center"><button class="btn ghost" id="again">↺ Start again</button></p>`,
 go(sl){ confetti(); sl.querySelector('#again').onclick=()=>show(0); }}
 ];
@@ -941,6 +942,7 @@ menu.innerHTML='<h1>Lessons</h1>'+MODS.map((m,i)=>`<button class="m" data-mod="$
   +'<a class="m" href="simulator.html" style="display:flex;gap:12px;align-items:center;background:rgba(61,220,151,.12);border:1px solid var(--accent);color:var(--text);border-radius:12px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none"><span style="font-size:1.4rem">🧪</span>Practice terminal (simulator)</a>'
   +'<a class="m" href="sensors/" style="display:flex;gap:12px;align-items:center;background:rgba(79,179,255,.12);border:1px solid var(--accent2);color:var(--text);border-radius:12px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none"><span style="font-size:1.4rem">🔬</span>Sensor Lab (3D simulators)</a>'
   +'<a class="m" href="tutorials.html" style="display:flex;gap:12px;align-items:center;background:rgba(255,224,102,.10);border:1px solid var(--yellow);color:var(--text);border-radius:12px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none"><span style="font-size:1.4rem">🧩</span>Mini tutorials (one device at a time)</a>'
+  +'<a class="m" href="build/" style="display:flex;gap:12px;align-items:center;background:rgba(255,224,102,.10);border:1px solid var(--yellow);color:var(--text);border-radius:12px;padding:12px;margin:8px 0;font-weight:800;text-decoration:none"><span style="font-size:1.4rem">🧭</span>Wires to navigation (full build guide)</a>'
   +'<p><button class="btn ghost" id="closeMenu">Close</button></p>';
 document.getElementById('menuBtn').onclick=()=>menu.classList.add('open');
 menu.addEventListener('click',e=>{

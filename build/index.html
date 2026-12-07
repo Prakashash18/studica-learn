@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Wires to navigation: build a small Studica navigation robot</title>
+<meta name="description" content="Step by step: wire the Titan and an ultrasonic sensor (3D), configure params.yaml, create a ROS 2 package with its own YAML, and test a small navigation program.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:17px;line-height:1.5}
+button,input,select{font-family:inherit}
+code{font-family:var(--mono);background:var(--panel2);color:var(--yellow);padding:1px 6px;border-radius:6px;font-size:.86em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+.wrap{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap}
+.top .sp{flex:1}
+h1{font-size:1.5rem;line-height:1.2;margin:4px 0 10px}
+h1 span{color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.chips button{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 12px;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.chips button.on{border-color:var(--accent);color:var(--accent);background:rgba(61,220,151,.12)}
+.chips button.done::after{content:" ✓";color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin:10px 0;overflow:hidden}
+.intro{padding:14px 16px}
+.intro h2{margin:0 0 6px;font-size:1.2rem}
+.intro p{margin:0;color:#c9d6e2}
+.btn{background:var(--accent);color:#04120b;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:1rem;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:.82rem;border-radius:9px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:active:not(:disabled){transform:scale(.97)}
+.tip{background:rgba(255,181,71,.1);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;margin:10px 0;font-size:.92rem}
+/* 3D cards */
+.view .canvas{position:relative;height:min(52vh,430px);min-height:280px;background:#0a1118}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.view .hint{position:absolute;left:10px;bottom:8px;font-size:.7rem;color:var(--muted);font-weight:700;pointer-events:none}
+.view .hud{position:absolute;right:10px;top:10px;background:rgba(10,17,24,.82);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:700 .8rem var(--mono);color:var(--accent);white-space:pre;pointer-events:none}
+.pad{padding:12px 14px}
+.wtitle{font-weight:800;font-size:1.05rem}
+.wdesc{margin:4px 0 8px;color:#c9d6e2;min-height:3em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wlist{margin:12px 0 0;padding:0;list-style:none}
+.wlist li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-weight:700;font-size:.9rem;color:var(--muted)}
+.wlist li i{width:14px;height:6px;border-radius:3px;flex:none}
+.wlist li.cur{background:var(--panel2);color:var(--text)}
+.wlist li.done{color:var(--accent)}
+.wlist li.done::after{content:"✓";margin-left:auto}
+.state{font:700 .9rem var(--mono);color:var(--yellow)}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin:10px 0}
+.sliders label span{display:flex;justify-content:space-between;font-size:.82rem}
+.sliders b{font-family:var(--mono);color:var(--accent)}
+.sliders input{width:100%;accent-color:var(--accent);height:24px;margin:0}
+.log{min-height:4.6em;max-height:11em}
+/* steps */
+.step .sh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.step .sh input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.step .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:.82rem;color:var(--muted)}
+.step.ok .n{background:var(--accent);color:#04120b}
+.step.ok{border-color:rgba(61,220,151,.45)}
+.sb{padding:0 14px 12px}
+.sb p,.sb ul,.sb ol{margin:6px 0}
+.sb ul,.sb ol{padding-left:22px}
+.sb li{margin:4px 0}
+.muted{color:var(--muted);font-size:.92rem}
+pre{background:#05090d;border:1px solid #24323f;border-radius:12px;padding:12px;font:13px/1.55 var(--mono);overflow-x:auto;margin:8px 0;color:#d7e6f3;white-space:pre}
+.cmd{position:relative}
+.cmd pre{padding-right:70px;white-space:pre-wrap;word-break:break-word}
+.cmd .btn{position:absolute;right:8px;top:8px}
+.file{border:1px solid #24323f;border-radius:12px;overflow:hidden;margin:8px 0}
+.file .fh{display:flex;align-items:center;justify-content:space-between;background:#0b1219;padding:6px 10px;font:700 .8rem var(--mono);color:var(--accent2)}
+.file pre{margin:0;border:0;border-radius:0;max-height:420px}
+.see{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:8px 0;color:#c9d6e2;font-size:.95rem}
+.see b{color:var(--accent)}
+details.fix{margin:8px 0 0}
+details.fix summary{cursor:pointer;font-weight:800;color:var(--warn);font-size:.92rem}
+details.fix div{border-left:3px solid var(--warn);padding:4px 0 4px 12px;margin-top:6px;font-size:.93rem;color:#c9d6e2}
+.robot{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:8px 0}
+.robot label{display:flex;flex-direction:column;gap:3px;font-size:.84rem;font-weight:700}
+.robot select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 8px;font:700 .88rem var(--mono)}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav .btn{flex:1}
+footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
+@media (max-width:520px){.sliders,.robot{grid-template-columns:1fr}.top a:nth-child(3){display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"../sensors/vendor/three.module.min.js","three/addons/OrbitControls.js":"../sensors/vendor/OrbitControls.js"}}
+</script>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<noscript><p style="padding:20px">This page needs JavaScript.</p></noscript>
+<script type="module" src="./js/guide.js"></script>
+</body>
+</html>
