@@ -50,6 +50,16 @@ Ten short, scaffolded tutorials for the real robot, one device at a time. Each i
 
 Topic names are filled in from "My robot's names" on the page. Level 3 assumes three omni wheels. The programs are plain `python3 file.py` scripts, not ROS packages.
 
+## 📝 Quick quiz
+**https://prakashash18.github.io/studica-learn/quiz/**
+
+13 short questions in two sets, each with a 3D model students can turn:
+
+- **Sensor basics (7):** ultrasonic echo timing and the `inf` reading, quadrature A/B and direction, ticks × `dist_per_tick`, absolute vs quadrature at power-on, IMU yaw, Titan `can_id`
+- **Terminal (6):** `ros2 topic list` and `ros2 topic pub` (typed, with hints for common mistakes), `echo`, where to run `colcon build`, `source`, and why the motor keeps spinning after Ctrl+C
+
+Students can take one set or all of them, retry only the ones they missed, and the best score is saved on the device. It reuses the Sensor Lab's three.js files, so it also needs to be served over http.
+
 ## 🔬 The Sensor Lab
 **https://prakashash18.github.io/studica-learn/sensors/**
 

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Quick Quiz: sensors and terminal</title>
+<meta name="description" content="A short quiz on Studica sensor basics and ROS 2 terminal commands, with a 3D model for every question.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1720; --panel:#17222e; --panel2:#1e2c3a; --line:#2b3d4f;
+  --text:#e8eef4; --muted:#93a4b5; --accent:#3ddc97; --accent2:#4fb3ff;
+  --warn:#ffb547; --bad:#ff6b6b; --pink:#ff7ad9; --yellow:#ffe066;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:17px;line-height:1.45}
+button,input{font-family:inherit}
+code,.mono{font-family:var(--mono)}
+code{background:var(--panel2);color:var(--yellow);padding:1px 6px;border-radius:6px;font-size:.86em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+.top a{color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:800;white-space:nowrap}
+.top h1{font-size:1.02rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 span{color:var(--accent)}
+
+main{max-width:720px;margin:0 auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:0 18px;font-weight:800;font-size:.95rem;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--accent);color:#04120b;border-color:var(--accent)}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.hidden{display:none!important}
+</style>
+<script type="importmap">
+{"imports":{"three":"../sensors/vendor/three.module.min.js","three/addons/OrbitControls.js":"../sensors/vendor/OrbitControls.js"}}
+</script>
+</head>
+<body>
+<div class="top">
+  <a href="../index.html">← Course</a>
+  <h1>📝 Quick <span>Quiz</span></h1>
+  <a href="../sensors/">Sensor Lab →</a>
+</div>
+
+<style>
+#home h2{font-size:1.6rem;line-height:1.15;margin:6px 0 8px}
+#home p{margin:0 0 10px;color:#c9d6e2}
+.sets{display:grid;gap:10px;margin-top:14px}
+.set{display:flex;gap:14px;align-items:center;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:var(--r);padding:14px;cursor:pointer}
+.set:hover{border-color:var(--accent)}
+.set i{font-style:normal;font-size:1.8rem;width:44px;text-align:center}
+.set b{display:block;font-size:1.05rem}
+.set span{color:var(--muted);font-size:.88rem}
+.set em{margin-left:auto;font-style:normal;font:700 .78rem var(--mono);color:var(--accent);white-space:nowrap}
+</style>
+<main>
+<section id="home">
+  <h2>Quick check: sensors and the terminal</h2>
+  <p>Short questions, one at a time. Every question has a 3D model you can turn with your finger or mouse, so you can see what the sensor or command is doing.</p>
+  <p class="mono" style="font-size:.8rem;color:var(--muted)">Covers the Sensor Lab, the terminal simulator and lessons 3–7 of the course.</p>
+  <div class="sets" id="sets"></div>
+</section>
+
+<style>
+.prog{display:flex;align-items:center;gap:10px;font-weight:800;font-size:.85rem;color:var(--muted)}
+.prog .bar{flex:1;height:6px;background:var(--panel2);border-radius:9px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.prog .sc{color:var(--accent);font-family:var(--mono)}
+#view{position:relative;height:min(40vh,380px);min-height:240px;background:#0a1118;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:12px}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#readout{position:absolute;right:8px;top:8px;background:rgba(10,17,24,.84);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
+  font:700 .76rem/1.4 var(--mono);color:var(--accent);text-align:right;white-space:pre;pointer-events:none;max-width:calc(100% - 16px);overflow:hidden}
+#cap{position:absolute;left:8px;bottom:8px;right:8px;font-size:.78rem;color:#c9d6e2;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #000}
+#cap small{color:var(--muted);font-weight:700}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;border-radius:99px;padding:1px 10px;margin-top:14px;border:1px solid var(--accent2);color:var(--accent2)}
+.tag.t{border-color:var(--yellow);color:var(--yellow)}
+#qText{font-size:1.15rem;line-height:1.35;margin:8px 0 12px;font-weight:800}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;min-height:48px;background:var(--panel);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:11px 12px;font-size:.98rem;font-weight:700;cursor:pointer}
+.opt b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:.78rem;color:var(--muted)}
+.opt:hover:not([disabled]){border-color:var(--accent2)}
+.opt.right{border-color:var(--accent);background:rgba(61,220,151,.12)}
+.opt.right b{background:var(--accent);color:#04120b}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.1)}
+.opt.wrong b{background:var(--bad);color:#1b0505}
+.opt[disabled]{cursor:default}
+.typed{display:flex;align-items:center;gap:8px;background:#05090d;border:1px solid #24323f;border-radius:12px;padding:6px 6px 6px 12px}
+.typed span{color:var(--accent);font:700 .9rem var(--mono)}
+.typed input{flex:1;background:none;border:0;outline:0;color:#e8f3ff;font:16px var(--mono);min-height:40px}
+.trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fb{margin-top:12px;border-left:4px solid var(--accent);background:rgba(61,220,151,.08);border-radius:10px;padding:10px 12px;font-size:.95rem}
+.fb.no{border-color:var(--bad);background:rgba(255,107,107,.08)}
+.fb.hint{border-color:var(--warn);background:rgba(255,181,71,.09)}
+.fb pre{margin:8px 0 0;background:#05090d;border:1px solid #24323f;border-radius:8px;padding:8px 10px;font:13px/1.45 var(--mono);color:#cfe3f3;white-space:pre-wrap;word-break:break-word}
+.fb a{font-weight:800}
+.nav{display:flex;justify-content:flex-end;margin-top:14px}
+</style>
+<section id="quiz" class="hidden">
+  <div class="prog"><span id="qNum">1 / 7</span><span class="bar"><i id="qBar"></i></span><span class="sc" id="qScore">0 pts</span></div>
+  <div id="view"><div id="readout"></div><div id="cap"></div></div>
+  <span class="tag" id="qTag">Sensor basics</span>
+  <div id="qText"></div>
+  <div id="qBody"></div>
+  <div id="qFb"></div>
+  <div class="nav"><button class="btn pri hidden" id="nextBtn">Next →</button></div>
+</section>
+
+<style>
+#end{text-align:center}
+#end .big{font-size:3.4rem;font-weight:800;margin:10px 0 0;font-family:var(--mono);color:var(--accent)}
+#end h2{margin:4px 0 6px}
+#end p{color:#c9d6e2;margin:0 auto 10px;max-width:52ch}
+.miss{text-align:left}
+.miss div{border-top:1px solid var(--line);padding:10px 0;font-size:.92rem}
+.miss div:first-child{border-top:0}
+.miss .mq{font-weight:800;margin:0 0 4px}
+.endBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+</style>
+<section id="end" class="hidden">
+  <div class="big" id="eScore">0/0</div>
+  <h2 id="eTitle"></h2>
+  <p id="eMsg"></p>
+  <div class="card miss hidden" id="eMiss"></div>
+  <div class="endBtns">
+    <button class="btn pri" id="retryMiss">Retry the ones I missed</button>
+    <button class="btn" id="again">Start again</button>
+    <a class="btn" href="../simulator.html">🧪 Practise in the terminal sim</a>
+  </div>
+</section>
+</main>
+<script type="module" src="./js/quiz.js"></script>
+</body>
+</html>
