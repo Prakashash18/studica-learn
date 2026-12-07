@@ -25,4 +25,26 @@ This is a pretend VMX where students type the real commands and get realistic ou
 - 7 guided missions that check each step, with hints and a "show command" option
 - Common mistakes are taught on the spot: building inside `src/`, forgetting to `source`, `~` after `:=`, a missing `super().__init__`, and the motor that keeps spinning after Ctrl+C
 
-Everything is plain HTML files (`index.html`, `simulator.html`) with no build step.
+## 🔬 The Sensor Lab
+**https://prakashash18.github.io/studica-learn/sensors/**
+
+One interactive 3D simulator for every component of the Studica ROS 2 driver. Each page has the same four parts:
+
+1. **The real world**: sliders for the things you would change with your hands (obstacle distance, shaft speed, battery voltage…)
+2. **The signal**: what is on the wire (echo pulse, quadrature A/B, PWM, voltage curve…)
+3. **params.yaml**: the real YAML block, editable, with quick-edit controls. Mistakes (tabs, bad indentation, wrong pin, `enabled: false`) produce the kind of error the driver would give
+4. **ros2 topic echo**: the live message, at the real publish rate, with topic names that follow the YAML
+
+| Group | Simulators |
+|---|---|
+| Distance | Ultrasonic, Sharp IR, Parsec (multi-zone ToF) |
+| Vision | Lidar, Depth camera (separate drivers, typical parameters) |
+| Motion | Titan motor controller (CAN), Encoder, Absolute (duty-cycle) encoder, Servo, IMU |
+| Floor & colour | Cobra line sensor, Colore colour sensor |
+| Switches & lights | Digital I/O, Light tower, Battery monitor, Gamepad |
+
+Parameter names and defaults follow `params_template.yaml` in [Studica-Robotics/ROS2](https://github.com/Studica-Robotics/ROS2). The physics is a teaching model: realistic, simplified, not a datasheet.
+
+Files: `sensors/index.html`, `sensors/js/*.js` (ES modules, no build step), `sensors/vendor/` (three.js, MIT). Because it uses ES modules it needs to be served over http (GitHub Pages, or `python3 -m http.server` locally); opening the file directly will not work.
+
+Everything else is plain HTML files (`index.html`, `simulator.html`) with no build step.

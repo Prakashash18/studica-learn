@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Studica Sensor Lab: 3D simulators for every component</title>
+<meta name="description" content="Interactive 3D simulators for every component of the Studica ROS 2 driver. Edit the params.yaml and watch what each setting does.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1720; --panel:#17222e; --panel2:#1e2c3a; --line:#2b3d4f;
+  --text:#e8eef4; --muted:#93a4b5; --accent:#3ddc97; --accent2:#4fb3ff;
+  --warn:#ffb547; --bad:#ff6b6b; --pink:#ff7ad9; --yellow:#ffe066;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:16px;line-height:1.45}
+button,input,select,textarea{font-family:inherit}
+code,.mono{font-family:var(--mono)}
+code{background:var(--panel2);color:var(--yellow);padding:1px 5px;border-radius:5px;font-size:.85em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+.top a.back{color:var(--muted);text-decoration:none;font-size:.82rem;font-weight:800;white-space:nowrap}
+.top h1{font-size:1.02rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 span{color:var(--accent)}
+.top .hint{color:var(--muted);font-size:.78rem;font-weight:700;white-space:nowrap}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:212px minmax(0,1fr) 400px;gap:12px;padding:12px;align-items:start}
+nav{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+nav .grp{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 8px 4px}
+nav .grp:first-child{margin-top:4px}
+nav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--text);
+  border-radius:10px;padding:7px 8px;font-weight:700;font-size:.9rem;cursor:pointer}
+nav button:hover{background:var(--panel2)}
+nav button.on{background:rgba(61,220,151,.12);border-color:var(--accent);color:var(--accent)}
+nav button i{font-style:normal;width:22px;text-align:center}
+nav button small{margin-left:auto;font-size:.6rem;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 6px}
+
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card>h2{margin:0;padding:8px 12px;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:800;
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.card>h2 b{color:var(--accent2);font-weight:800}
+.card>h2 .sp{flex:1}
+.card .pad{padding:12px}
+
+/* title card */
+#head{padding:12px 14px}
+#head h2{font-size:1.25rem;margin:0 0 2px;padding:0;border:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;text-transform:none;letter-spacing:0;color:var(--text)}
+#head .tag{font-size:.7rem;font-weight:800;color:var(--accent2);border:1px solid var(--accent2);border-radius:99px;padding:1px 9px}
+#head .tag.ext{color:var(--warn);border-color:var(--warn)}
+#head p{margin:6px 0 0;color:#c9d6e2;font-size:.95rem}
+#try ol{margin:0;padding:10px 12px 10px 32px;font-size:.9rem}
+#try li{margin:6px 0}
+#try li::marker{color:var(--accent);font-weight:800}
+
+/* 3D view */
+#view{position:relative;height:min(50vh,480px);min-height:300px;background:#0a1118}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#viewHint{position:absolute;left:10px;bottom:8px;font-size:.7rem;color:var(--muted);font-weight:700;pointer-events:none}
+#readout{position:absolute;right:10px;top:10px;background:rgba(10,17,24,.82);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
+  font:700 .8rem var(--mono);color:var(--accent);text-align:right;white-space:pre;pointer-events:none}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,13,19,.78);text-align:center;padding:20px}
+#overlay.show{display:flex}
+#overlay div{max-width:380px;background:var(--panel);border:1px solid var(--bad);border-radius:14px;padding:14px 16px}
+#overlay b{color:var(--bad);font-size:1.05rem}
+#overlay p{margin:6px 0 0;font-size:.9rem;color:#c9d6e2}
+
+/* scope */
+#scope{display:block;width:100%;height:230px;background:#070c11}
+
+/* world controls */
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin-bottom:10px}
+.ctl:last-child{margin-bottom:0}
+.ctl label{font-weight:700;font-size:.88rem}
+.ctl .val{font:700 .8rem var(--mono);color:var(--accent);text-align:right;min-width:70px}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);height:24px;margin:0}
+.ctl select,.ctl input[type=text],.ctl input[type=number]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 8px;font:700 .82rem var(--mono);max-width:170px}
+.ctl input[type=color]{width:54px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:2px}
+.ctl .help{grid-column:1/-1;font-size:.76rem;color:var(--muted)}
+.tog{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:5px 14px;font-weight:800;font-size:.8rem;cursor:pointer;min-width:74px}
+.tog.on{background:var(--accent);color:#04120b;border-color:var(--accent)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:6px 12px;font-weight:800;font-size:.8rem;cursor:pointer}
+.btn:active,.tog:active{transform:scale(.97)}
+.pad2{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#223345,#141e29);border:1px solid var(--line);position:relative;touch-action:none;cursor:grab;margin:2px auto 0}
+.pad2 i{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--accent2);left:43px;top:43px;box-shadow:0 3px 10px #0008}
+.pads{display:flex;gap:10px;justify-content:space-around;grid-column:1/-1}
+.pads figure{margin:0;text-align:center}
+.pads figcaption{font-size:.74rem;color:var(--muted);font-weight:700;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+
+/* yaml */
+#yamlWrap{position:relative}
+#yaml{display:block;width:100%;min-height:150px;resize:vertical;background:#05090d;color:#d7e6f3;border:0;outline:0;padding:10px 12px;
+  font:13px/1.5 var(--mono);white-space:pre;overflow:auto;tab-size:2}
+#log{font:12px/1.45 var(--mono);padding:8px 12px;border-top:1px solid var(--line);background:#080d13;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+#log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .i{color:var(--accent)} #log .m{color:var(--muted)}
+#knobs{border-top:1px solid var(--line)}
+
+/* topics */
+#topicList{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
+#topicList button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 8px;font:700 .74rem var(--mono);cursor:pointer}
+#topicList button.on{border-color:var(--accent2);color:var(--accent2)}
+#topicList button em{font-style:normal;color:var(--muted);font-size:.66rem;margin-left:5px}
+#echo{margin:10px 12px 12px;background:#05090d;border:1px solid #24323f;border-radius:10px;padding:10px;font:12.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;min-height:150px;max-height:300px;overflow:auto;color:#cfe3f3}
+#echo .pr{color:var(--accent)} #echo .m{color:var(--muted)} #echo .w{color:var(--warn)}
+#hz{color:var(--accent);font:700 .72rem var(--mono);text-transform:none;letter-spacing:0}
+
+footer{padding:6px 14px 24px;color:var(--muted);font-size:.78rem;text-align:center}
+
+/* ---------- mobile ---------- */
+@media (max-width:1180px){
+  .app{grid-template-columns:190px minmax(0,1fr)}
+  .right{grid-column:2}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
+  nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;max-height:none;padding:6px;border-radius:12px}
+  nav .grp{display:none}
+  nav button{width:auto;white-space:nowrap;border-color:var(--line);padding:6px 10px;font-size:.82rem}
+  nav button small{display:none}
+  .col{display:contents}
+  #head{order:1}#cView{order:2}#cWorld{order:3}#try{order:4}#cScope{order:5}#cYaml{order:6}#cEcho{order:7}
+  #view{height:44vh}
+  .top .hint{display:none}
+  .two{grid-template-columns:1fr}
+  .card>h2 span:last-child:not(#hz){display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/OrbitControls.js":"./vendor/OrbitControls.js"}}
+</script>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="../index.html">← Course</a>
+  <h1>🔬 Studica <span>Sensor Lab</span></h1>
+  <span class="hint">Edit the YAML · move the sliders · watch the topic</span>
+  <a class="back" href="../simulator.html">Terminal sim →</a>
+</div>
+
+<div class="app">
+  <nav id="nav" aria-label="Components"></nav>
+
+  <div class="col">
+    <div class="card" id="head"></div>
+    <div class="card" id="cView">
+      <div id="view">
+        <div id="readout"></div>
+        <div id="viewHint">drag to orbit · scroll / pinch to zoom</div>
+        <div id="overlay"><div><b id="ovT"></b><p id="ovP"></p></div></div>
+      </div>
+    </div>
+    <div class="card" id="cWorld">
+      <h2><b>①</b> The real world <span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:700">things you'd change with your hands</span></h2>
+      <div class="pad" id="world"></div>
+    </div>
+    <div class="card" id="cScope">
+      <h2><b>②</b> The signal <span class="sp"></span><span id="scopeT" style="text-transform:none;letter-spacing:0;font-weight:700"></span></h2>
+      <canvas id="scope"></canvas>
+    </div>
+  </div>
+
+  <div class="col right">
+    <div class="card" id="try">
+      <h2>🧪 Try this</h2>
+      <ol id="tryList"></ol>
+    </div>
+    <div class="card" id="cYaml">
+      <h2><b>③</b> params.yaml <span class="sp"></span><button class="btn" id="resetYaml" style="padding:2px 9px;font-size:.7rem">reset</button></h2>
+      <div id="yamlWrap"><textarea id="yaml" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="params.yaml"></textarea></div>
+      <div id="log"></div>
+      <div class="pad" id="knobs"></div>
+    </div>
+    <div class="card" id="cEcho">
+      <h2><b>④</b> ros2 topic echo <span class="sp"></span><span id="hz"></span></h2>
+      <div id="topicList"></div>
+      <div id="echo"></div>
+    </div>
+  </div>
+</div>
+<footer>
+  A teaching model, not a datasheet: numbers are realistic but simplified. Parameter names follow
+  <a href="https://github.com/Studica-Robotics/ROS2" target="_blank" rel="noopener">Studica-Robotics/ROS2</a> <code>params_template.yaml</code>.
+  3D by three.js (MIT).
+</footer>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
