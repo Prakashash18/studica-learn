@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Studica Mini Tutorials: one motor, one sensor at a time</title>
+<meta name="description" content="Ten short, scaffolded ROS 2 tutorials for the Studica robot. One motor or one sensor at a time, ending with a first navigation program.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:17px;line-height:1.5}
+button,input{font-family:inherit}
+code{font-family:var(--mono);background:var(--panel2);color:var(--yellow);padding:1px 6px;border-radius:6px;font-size:.86em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+.wrap{max-width:680px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:.85rem}
+.top .sp{flex:1}
+h1{font-size:1.5rem;line-height:1.2;margin:6px 0 6px}
+h1 span{color:var(--accent)}
+.lead{color:#c9d6e2;margin:0 0 14px}
+.btn{background:var(--accent);color:#04120b;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:1rem;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:.82rem;border-radius:9px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:active:not(:disabled){transform:scale(.97)}
+
+/* hub */
+.lvl{margin:22px 0 8px;font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2)}
+.lvl small{color:var(--muted);text-transform:none;letter-spacing:0;font-size:.82rem;font-weight:700;margin-left:6px}
+.tut{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:8px 0;color:var(--text);cursor:pointer}
+.tut:hover{border-color:var(--accent)}
+.tut .n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:800;color:var(--muted)}
+.tut.done .n{background:var(--accent);color:#04120b}
+.tut b{display:block;font-size:1rem}
+.tut small{color:var(--muted);font-weight:700}
+.tut .go{margin-left:auto;color:var(--muted);font-weight:800}
+details.names{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:12px 0}
+details.names summary{cursor:pointer;font-weight:800}
+.names label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:.9rem;font-weight:700}
+.names input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:700 .85rem var(--mono);width:170px}
+.names p{color:var(--muted);font-size:.84rem;margin:6px 0}
+
+/* lesson */
+.dots{display:flex;gap:6px;margin:10px 0 14px}
+.dots i{flex:1;height:6px;border-radius:9px;background:var(--panel2)}
+.dots i.on{background:var(--accent)}
+.dots i.cur{background:var(--accent2)}
+.kind{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;border-radius:99px;padding:2px 10px;border:1px solid var(--accent2);color:var(--accent2);margin-bottom:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{font-size:1.2rem;margin:0 0 8px}
+.card p{margin:8px 0}
+pre{background:#05090d;border:1px solid #24323f;border-radius:12px;padding:12px;font:13.5px/1.6 var(--mono);overflow-x:auto;margin:10px 0;color:#d7e6f3;white-space:pre}
+.cmd{position:relative}
+.cmd .btn{position:absolute;right:8px;top:8px}
+.cmd pre{padding-right:74px;white-space:pre-wrap;word-break:break-word}
+.see{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;color:#c9d6e2;font-size:.95rem}
+.see b{color:var(--accent)}
+.tip{background:rgba(255,181,71,.1);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;margin:10px 0;font-size:.92rem}
+pre input{font:700 13.5px var(--mono);background:#12202d;border:1px dashed var(--accent2);color:var(--yellow);border-radius:6px;padding:1px 5px;margin:0 1px;text-align:center}
+pre input.ok{border:1px solid var(--accent);color:var(--accent)}
+pre input.no{border:1px solid var(--bad);color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.msg{font-weight:800;font-size:.9rem}
+.msg.ok{color:var(--accent)} .msg.no{color:var(--warn)}
+.opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;margin:8px 0;font-size:.98rem;font-weight:700;cursor:pointer}
+.opt.right{border-color:var(--accent);background:rgba(61,220,151,.14)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.why{display:none;border-left:3px solid var(--accent2);padding:2px 0 2px 12px;margin:10px 0;color:#c9d6e2}
+.why.show{display:block}
+.bug span{display:block;padding:0 6px;border-radius:6px;cursor:pointer}
+.bug span:hover{background:#12202d}
+.bug span.right{background:rgba(61,220,151,.2)}
+.bug span.wrong{background:rgba(255,107,107,.18)}
+details.hint{margin:10px 0}
+details.hint summary{cursor:pointer;font-weight:800;color:var(--accent2)}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav .btn{flex:1}
+.fin{text-align:center;padding:26px 16px}
+.fin .big{font-size:3rem}
+footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<noscript><p style="padding:20px">This page needs JavaScript.</p></noscript>
+<script>
+/* ---------------------------------------------------------------- names */
+const DEF = { TITAN: 'titan0', SONAR: 'front_sonar', IMU: 'imu', BTN: 'start_btn' };
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let NAMES = { ...DEF, ...store.get('st_names', {}) };
+let DONE = store.get('st_done', {});
+const sub = s => s.replace(/\$(TITAN|SONAR|IMU|BTN)/g, (_, k) => NAMES[k] || DEF[k]);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------------------------------------------------------------- shared code pieces */
+const STOP_CMD = `ros2 topic pub --once /$TITAN/m_0/cmd std_msgs/msg/Float64 "{data: 0.0}"`;
+
+/* ---------------------------------------------------------------- tutorials
+   step kinds: read | cmd | blank | quiz | bug | task
+   In blank code, ⟦answer⟧ marks a gap (alternatives split with |).            */
+const T = [
+/* ======================= LEVEL 1: one motor ======================= */
+{ lvl: 1, title: 'Spin one wheel', sub: 'terminal only · 5 min', lab: 'titan', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Make <b>one</b> wheel turn by typing one command. No code yet.</p><div class="tip">⚠️ Lift the robot so its wheels are <b>off the table</b>. Battery on.</div><p>The driver must already be running in another terminal.</p>` },
+  { k: 'cmd', h: 'Find the motor topic', p: `<p>A motor listens on a <b>topic</b>. List them:</p>`, cmd: `ros2 topic list | grep cmd`, see: `A line like <code>/$TITAN/m_0/cmd</code>. <code>m_0</code> is motor port 0 on the Titan.` },
+  { k: 'cmd', h: 'Send a number', p: `<p>The motor wants one number from <code>-1.0</code> to <code>1.0</code>. Send <code>0.3</code> (30% power):</p>`, cmd: `ros2 topic pub /$TITAN/m_0/cmd std_msgs/msg/Float64 "{data: 0.3}"`, see: `One wheel turns. Press <b>Ctrl+C</b>, then stop it:`, cmd2: STOP_CMD },
+  { k: 'quiz', h: 'Predict first, then try', q: 'What will <code>{data: -0.3}</code> do?', opts: ['Nothing, negative is not allowed', 'Same speed, other direction', 'Slower, same direction'], a: 1, why: 'The sign is the direction. The size is the power.' },
+  { k: 'task', h: 'Your turn', p: `<p>Find the <b>smallest</b> number that still makes the wheel turn. Start at <code>0.02</code> and go up.</p>`, hint: `Below about 0.05 to 0.1 the motor only hums: friction wins. Remember your number. Your robot will not move with less.` },
+]},
+{ lvl: 1, title: 'Spin it from Python', sub: 'first program · 10 min', lab: 'titan', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Do the same thing as the terminal command, from a Python file.</p><p>A program that talks to ROS is called a <b>node</b>. Ours needs three things: a node, a publisher, and a message.</p>` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Use what you typed in the last tutorial.</p>`, file: 'spin_wheel.py', code: `import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Float64
+
+rclpy.init()
+node = Node('spin_wheel')
+pub = node.create_publisher(⟦Float64⟧, '/$TITAN/⟦m_0⟧/cmd', 10)
+
+msg = Float64()
+msg.data = ⟦0.3|.3⟧
+
+def tick():
+    pub.publish(msg)
+
+node.create_timer(0.1, tick)   # run tick 10 times a second
+rclpy.spin(node)` },
+  { k: 'cmd', h: 'Run it', p: `<p>Save the file as <code>spin_wheel.py</code>, then:</p>`, cmd: `python3 spin_wheel.py`, see: `The wheel turns. <b>Ctrl+C</b> ends the program. If the wheel keeps going, send 0:`, cmd2: STOP_CMD },
+  { k: 'quiz', h: 'Check yourself', q: 'Which line decides how <b>fast</b> the wheel turns?', opts: ['<code>node.create_timer(0.1, tick)</code>', '<code>msg.data = 0.3</code>', '<code>Node(\'spin_wheel\')</code>'], a: 1, why: 'The timer only decides how often we repeat the message. The number inside the message is the power.' },
+  { k: 'task', h: 'Your turn', p: `<p>Change <b>one</b> thing so a <b>different</b> wheel turns.</p>`, hint: `Change <code>m_0</code> to <code>m_1</code> or <code>m_2</code> in the topic name. Note which wheel each one is. You will need this later.` },
+]},
+{ lvl: 1, title: 'Run 2 seconds, then stop', sub: 'timing · 10 min', lab: 'titan', steps: [
+  { k: 'read', h: 'Goal', p: `<p>A robot that never stops is not useful. Make the wheel run for <b>2 seconds</b> and then stop <b>by itself</b>.</p><p>Idea: every tick, ask "how long since I started?"</p>` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Before 2 seconds: power 0.3. After: power 0.</p>`, file: 'run_2s.py', code: `import time
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Float64
+
+rclpy.init()
+node = Node('run_2s')
+pub = node.create_publisher(Float64, '/$TITAN/m_0/cmd', 10)
+msg = Float64()
+start = time.time()
+
+def tick():
+    if time.time() - start < ⟦2.0|2⟧:
+        msg.data = 0.3
+    else:
+        msg.data = ⟦0.0|0|0.⟧
+    pub.publish(msg)
+
+node.create_timer(0.1, tick)
+rclpy.spin(node)`, run: 'python3 run_2s.py' },
+  { k: 'bug', h: 'Fix the bug', p: `<p>This version runs forever. Tap the line that is wrong.</p>`, code: [`def tick():`, `    if time.time() - start < 2.0:`, `        msg.data = 0.3`, `    else:`, `        msg.data = 0.3`, `    pub.publish(msg)`], a: 4, why: 'Both branches send 0.3, so nothing changes after 2 seconds. The <code>else</code> must send <code>0.0</code>.' },
+  { k: 'task', h: 'Your turn', p: `<p>Make it go <b>forward 2 s, backward 2 s, then stop</b>.</p>`, hint: `Use three cases: <code>if t &lt; 2</code> → 0.3, <code>elif t &lt; 4</code> → -0.3, <code>else</code> → 0.0, where <code>t = time.time() - start</code>.` },
+]},
+{ lvl: 1, title: 'Turn an exact distance', sub: 'motor + its encoder · 15 min', lab: 'titan', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Timing is a guess: a weak battery goes less far in 2 seconds. The motor's <b>encoder</b> measures how far the wheel really turned.</p><p>Now we <b>listen</b> to a topic as well as publish.</p>` },
+  { k: 'cmd', h: 'Look at the encoder', p: `<p>Turn the wheel <b>by hand</b> while this runs:</p>`, cmd: `ros2 topic echo /$TITAN/m_0/encoder`, see: `<code>data:</code> goes up or down as you turn. It is the distance in metres (if <code>dist_per_tick</code> is set in params.yaml).` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Run until the wheel has rolled <b>0.20 m</b>.</p>`, file: 'go_20cm.py', code: `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import Float64
+
+rclpy.init()
+node = Node('go_20cm')
+pub = node.create_publisher(Float64, '/$TITAN/m_0/cmd', 10)
+msg = Float64()
+start = None
+moved = 0.0
+
+def on_encoder(m):
+    global start, moved
+    if start is None:
+        start = m.data            # remember where we began
+    moved = abs(m.data - ⟦start⟧)
+
+node.create_subscription(Float64, '/$TITAN/m_0/⟦encoder⟧', on_encoder, QOS)
+
+def tick():
+    msg.data = 0.3 if moved < ⟦0.20|0.2|.2|.20⟧ else 0.0
+    pub.publish(msg)
+
+node.create_timer(0.05, tick)
+rclpy.spin(node)`, run: 'python3 go_20cm.py' },
+  { k: 'quiz', h: 'Check yourself', q: 'Why do we remember <code>start</code> instead of just checking <code>m.data &lt; 0.20</code>?', opts: ['The encoder does not start at 0 every time', 'Python needs it', 'To make the motor faster'], a: 0, why: 'The count keeps its value from earlier runs. We care about how far we moved <b>since this program began</b>.' },
+  { k: 'task', h: 'Your turn', p: `<p>Mark the wheel with tape. Does 0.20 m match what you measure with a ruler around the tyre?</p>`, hint: `If not, <code>dist_per_tick</code> in params.yaml is wrong for your wheel. Try the Titan page of the Sensor Lab to see why.` },
+]},
+/* ======================= LEVEL 2: one sensor ======================= */
+{ lvl: 2, title: 'Sonar: how far is the wall?', sub: 'ultrasonic · 10 min', lab: 'ultrasonic', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Read <b>one</b> sensor: the ultrasonic. It tells you the distance to whatever is in front, in metres.</p><p>No motors in this one.</p>` },
+  { k: 'cmd', h: 'Watch it', p: `<p>Move your hand in front of the sensor:</p>`, cmd: `ros2 topic echo /$SONAR/range`, see: `Look only at the last line, <code>range:</code>. It follows your hand.` },
+  { k: 'quiz', h: 'Predict first, then try', q: 'Point the sensor at empty space (nothing within 4 m). What is <code>range</code>?', opts: ['<code>0.0</code>', '<code>4.0</code>', '<code>.inf</code> (infinity)'], a: 2, why: 'No echo comes back, so the driver reports infinity. Your code must expect that.' },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Print the distance in centimetres.</p>`, file: 'read_sonar.py', code: `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from sensor_msgs.msg import Range
+
+rclpy.init()
+node = Node('read_sonar')
+
+def on_range(m):
+    cm = m.⟦range⟧ * ⟦100|100.0⟧
+    print(f'{cm:.0f} cm')
+
+node.create_subscription(⟦Range⟧, '/$SONAR/range', on_range, QOS)
+rclpy.spin(node)`, run: 'python3 read_sonar.py' },
+  { k: 'task', h: 'Your turn', p: `<p>Print <code>TOO CLOSE</code> when something is nearer than 20 cm, and the distance otherwise.</p>`, hint: `<code>if m.range &lt; 0.20: print('TOO CLOSE')</code> then <code>else:</code> the old print.` },
+]},
+{ lvl: 2, title: 'IMU: which way am I facing?', sub: 'heading · 10 min', lab: 'imu', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Read the robot's <b>heading</b> (yaw) in degrees. Turn the robot by hand and watch the number change.</p>` },
+  { k: 'cmd', h: 'Watch it', p: `<p>Turn the robot slowly on the table:</p>`, cmd: `ros2 topic echo /$IMU`, see: `Lots of numbers. The four under <code>orientation:</code> (x, y, z, w) change as you turn. That is the heading, in a form called a quaternion.` },
+  { k: 'read', h: 'From quaternion to degrees', p: `<p>You do not need to understand the maths today. Use this one line as a tool:</p><pre>yaw = math.degrees(math.atan2(
+    2*(q.w*q.z + q.x*q.y),
+    1 - 2*(q.y*q.y + q.z*q.z)))</pre><p>It gives -180° to 180°. Left turn = bigger number.</p>` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Print the heading.</p>`, file: 'read_yaw.py', code: `import math
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from sensor_msgs.msg import ⟦Imu⟧
+
+rclpy.init()
+node = Node('read_yaw')
+
+def on_imu(m):
+    q = m.⟦orientation⟧
+    yaw = math.degrees(math.atan2(
+        2*(q.w*q.z + q.x*q.y),
+        1 - 2*(q.y*q.y + q.z*q.z)))
+    print(f'{yaw:.0f} deg')
+
+node.create_subscription(Imu, '/$IMU', on_imu, QOS)
+rclpy.spin(node)`, run: 'python3 read_yaw.py' },
+  { k: 'quiz', h: 'Predict first, then try', q: 'You keep turning left past 180°. What does the number do?', opts: ['Keeps counting: 181, 182…', 'Jumps to -180 and counts up again', 'Stops at 180'], a: 1, why: 'Yaw wraps around. Any code that compares headings has to handle that jump.' },
+]},
+{ lvl: 2, title: 'Button: wait for start', sub: 'digital input · 8 min', lab: 'dio', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Read a push button. In a competition the robot must wait until someone presses <b>start</b>.</p>` },
+  { k: 'cmd', h: 'Watch it', p: `<p>Press and release the button:</p>`, cmd: `ros2 topic echo /$BTN/state`, see: `<code>data: true</code> or <code>data: false</code>.` },
+  { k: 'quiz', h: 'Look carefully', q: 'While the button is <b>pressed</b>, what did you see?', opts: ['<code>true</code>', '<code>false</code>'], a: 1, why: 'For a button wired to ground, pressed pulls the pin LOW, so pressed = <code>false</code>. (If yours showed true, it is wired the other way. Trust what you saw.)' },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Print <code>GO!</code> once, when the button is pressed.</p>`, file: 'wait_start.py', code: `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import ⟦Bool⟧
+
+rclpy.init()
+node = Node('wait_start')
+started = False
+
+def on_button(m):
+    global started
+    if m.data == ⟦False⟧ and not started:
+        started = True
+        print('GO!')
+
+node.create_subscription(Bool, '/$BTN/⟦state⟧', on_button, QOS)
+rclpy.spin(node)`, run: 'python3 wait_start.py' },
+  { k: 'task', h: 'Your turn', p: `<p>Why do we need <code>started</code>? Remove <code>and not started</code>, run it, and hold the button.</p>`, hint: `Without it, <code>GO!</code> prints again and again while you hold the button, because the state arrives about 10 times a second.` },
+]},
+/* ======================= LEVEL 3: sensor + motor ======================= */
+{ lvl: 3, title: 'Hand near, wheel stops', sub: 'sonar + one motor · 12 min', lab: 'ultrasonic', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Join one sensor to one motor. The wheel turns, and <b>stops when your hand is closer than 30 cm</b>.</p><p>This is the core of every robot: <b>sense → decide → act</b>. Wheels still off the table.</p>` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>You have written both halves already.</p>`, file: 'hand_stop.py', code: `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import Float64
+from sensor_msgs.msg import Range
+
+rclpy.init()
+node = Node('hand_stop')
+pub = node.create_publisher(Float64, '/$TITAN/m_0/cmd', 10)
+msg = Float64()
+dist = 0.0                      # sense
+
+def on_range(m):
+    global dist
+    dist = m.⟦range⟧
+
+node.create_subscription(Range, '/$SONAR/range', on_range, QOS)
+
+def tick():
+    if dist ⟦>⟧ 0.30:             # decide
+        msg.data = 0.3
+    else:
+        msg.data = ⟦0.0|0|0.⟧
+    pub.publish(msg)            # act
+
+node.create_timer(0.05, tick)
+rclpy.spin(node)`, run: 'python3 hand_stop.py' },
+  { k: 'quiz', h: 'Predict first, then try', q: 'The sensor sees nothing (<code>inf</code>). What does the wheel do?', opts: ['Stops, to be safe', 'Runs, because inf is bigger than 0.30', 'The program crashes'], a: 1, why: 'Infinity is greater than any number, so "nothing seen" means "path clear". Good here. Think about whether that is always safe.' },
+  { k: 'quiz', h: 'Check yourself', q: 'Why does <code>dist</code> start at <code>0.0</code> and not at a big number?', opts: ['So the wheel stays still until the first real reading arrives', 'Because distances cannot be big', 'It makes no difference'], a: 0, why: 'Until the sensor has spoken, we know nothing. Starting at 0 means "assume blocked": the safe choice.' },
+  { k: 'task', h: 'Your turn', p: `<p>Make the wheel go <b>slower as your hand gets closer</b>, instead of on/off.</p>`, hint: `Replace the if/else with one line: <code>msg.data = max(0.0, min(0.4, (dist - 0.30) * 1.0))</code>. Far = fast, at 30 cm = stop. This is called proportional control.` },
+]},
+{ lvl: 3, title: 'Turn exactly 90°', sub: 'IMU + all wheels · 15 min', lab: 'imu', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Put the robot <b>on the floor</b>. Spin on the spot and stop after a quarter turn.</p><p>On a three-omni-wheel robot, giving <b>every motor the same number</b> makes it spin on the spot.</p><div class="tip">⚠️ Clear space around the robot. Keep a hand ready to lift it.</div>` },
+  { k: 'cmd', h: 'Test the spin first', p: `<p>In three terminals, send the same value to <code>m_0</code>, <code>m_1</code> and <code>m_2</code>. Start with one:</p>`, cmd: `ros2 topic pub /$TITAN/m_0/cmd std_msgs/msg/Float64 "{data: 0.2}"`, see: `With all three running the robot turns on the spot. If one wheel fights the others, set <code>invert_motor: true</code> for it in params.yaml. Stop all three with 0.0.` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Remember the first heading, spin until we are 90° away from it.</p>`, file: 'turn_90.py', code: `import math
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import Float64
+from sensor_msgs.msg import Imu
+
+rclpy.init()
+node = Node('turn_90')
+pubs = [node.create_publisher(Float64, f'/$TITAN/m_{i}/cmd', 10) for i in range(⟦3⟧)]
+yaw = None
+start = None
+
+def on_imu(m):
+    global yaw, start
+    q = m.orientation
+    yaw = math.degrees(math.atan2(
+        2*(q.w*q.z + q.x*q.y),
+        1 - 2*(q.y*q.y + q.z*q.z)))
+    if start is None:
+        start = ⟦yaw⟧
+
+node.create_subscription(Imu, '/$IMU', on_imu, QOS)
+
+def turned():
+    d = yaw - start
+    return abs((d + 180) % 360 - 180)   # handles the -180/180 jump
+
+def tick():
+    msg = Float64()
+    if yaw is not None and turned() < ⟦90|90.0⟧:
+        msg.data = 0.25
+    else:
+        msg.data = 0.0
+    for p in pubs:
+        p.publish(msg)
+
+node.create_timer(0.02, tick)
+rclpy.spin(node)`, run: 'python3 turn_90.py' },
+  { k: 'quiz', h: 'Look carefully', q: 'Measure the real turn. It is probably a bit <b>more</b> than 90°. Why?', opts: ['The IMU is broken', 'The robot is still moving when we send 0, so it coasts', 'Python is slow'], a: 1, why: 'A moving robot cannot stop instantly. Everyone meets this overshoot. The fix is in the next step.' },
+  { k: 'task', h: 'Your turn', p: `<p>Reduce the overshoot.</p>`, hint: `Slow down near the end: use 0.25 while <code>turned() &lt; 70</code>, then 0.12 until 90. Or stop a few degrees early (for example at 86).` },
+]},
+{ lvl: 3, title: 'Drive and stop before the wall', sub: 'your first navigation · 20 min', lab: 'ultrasonic', steps: [
+  { k: 'read', h: 'Goal', p: `<p>Robot on the floor, facing a wall about 1.5 m away. It drives forward and <b>stops 30 cm before the wall</b>.</p><p>On a three-omni-wheel robot, forward means: the <b>two front wheels turn opposite ways</b> and the back wheel rests.</p>` },
+  { k: 'task', h: 'Find your front wheels', p: `<p>Use what you noted in tutorial 2. Which motor numbers are the front-left and front-right wheels? Send <code>0.2</code> to one and <code>-0.2</code> to the other from two terminals.</p>`, hint: `If the robot goes backward, swap the two signs. If it spins instead, both wheels need the same sign on your robot. Write down the pair that drives straight forward.` },
+  { k: 'blank', h: 'Fill the gaps', p: `<p>Put <b>your</b> motor numbers and signs in the first four lines after you copy it.</p>`, file: 'drive_to_wall.py', code: `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import Float64
+from sensor_msgs.msg import Range
+
+LEFT = '/$TITAN/m_0/cmd'     # <- your front-left motor
+RIGHT = '/$TITAN/m_1/cmd'    # <- your front-right motor
+LEFT_DIR = 1.0               # <- the signs you found
+RIGHT_DIR = -1.0
+
+rclpy.init()
+node = Node('drive_to_wall')
+left = node.create_publisher(Float64, LEFT, 10)
+right = node.create_publisher(Float64, RIGHT, 10)
+dist = 0.0
+
+def on_range(m):
+    global dist
+    dist = m.range
+
+node.create_subscription(Range, '/$SONAR/range', on_range, QOS)
+
+def drive(power):
+    a, b = Float64(), Float64()
+    a.data = power * ⟦LEFT_DIR⟧
+    b.data = power * RIGHT_DIR
+    left.publish(a)
+    right.publish(b)
+
+def tick():
+    if dist > ⟦0.30|0.3|.3|.30⟧:
+        drive(0.25)
+    else:
+        drive(⟦0.0|0|0.⟧)
+
+node.create_timer(0.05, tick)
+rclpy.spin(node)`, run: 'python3 drive_to_wall.py' },
+  { k: 'bug', h: 'Fix the bug', p: `<p>This robot drives straight <b>into</b> the wall. Tap the wrong line.</p>`, code: [`def tick():`, `    if dist < 0.30:`, `        drive(0.25)`, `    else:`, `        drive(0.0)`], a: 1, why: 'The comparison is backwards: it drives only when the wall is <b>close</b>. It must be <code>dist &gt; 0.30</code>.' },
+  { k: 'task', h: 'Your turn: a tiny navigator', p: `<p>Combine this with tutorial 9: drive to the wall, <b>turn 90°</b>, drive to the next wall.</p>`, hint: `Keep a variable <code>state</code> with the values <code>'drive'</code>, <code>'turn'</code>, <code>'drive2'</code>. In <code>tick()</code>, do the job for the current state and change the state when the job is finished. That pattern, a state machine, is how most simple navigation is written.` },
+]},
+];
+const LV = { 1: ['Level 1 · One motor', 'wheels off the table'], 2: ['Level 2 · One sensor', 'no motors'], 3: ['Level 3 · Sensor + motor', 'sense → decide → act'] };
+const KIND = { read: 'Read', cmd: 'Terminal', blank: 'Fill the gaps', quiz: 'Quick question', bug: 'Fix the bug', task: 'Your turn' };
+
+/* ---------------------------------------------------------------- rendering */
+const app = document.getElementById('app');
+const fullCode = code => sub(code).replace(/⟦([^⟧]*)⟧/g, (_, a) => a.split('|')[0]);
+function copyBtn(text, label = 'copy') {
+  const b = document.createElement('button'); b.className = 'btn ghost sm'; b.textContent = label;
+  b.onclick = () => { const done = () => { b.textContent = 'copied ✓'; setTimeout(() => { b.textContent = label; }, 1400); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }); };
+  return b;
+}
+function cmdBox(cmd) { const d = document.createElement('div'); d.className = 'cmd'; const pre = document.createElement('pre'); pre.textContent = sub(cmd); d.append(pre, copyBtn(sub(cmd))); return d; }
+
+function hub() {
+  document.title = 'Studica Mini Tutorials';
+  const n = T.filter((_, i) => DONE[i]).length;
+  app.innerHTML = `<div class="top"><a href="./">← Course</a><span class="sp"></span><a href="sensors/">🔬 Sensor Lab</a></div>
+    <h1>Mini <span>Tutorials</span></h1>
+    <p class="lead">One motor or one sensor at a time. Each tutorial is five short steps. Do them in order: ${n} of ${T.length} done.</p>
+    <details class="names"><summary>⚙️ My robot's names</summary>
+      <p>These come from your <code>params.yaml</code>. Change them here and every command below updates.</p>
+      ${[['TITAN', 'Titan'], ['SONAR', 'Ultrasonic'], ['IMU', 'IMU topic'], ['BTN', 'Button (DIO)']].map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(NAMES[k])}" spellcheck="false" autocapitalize="off"></label>`).join('')}
+    </details><div id="list"></div>
+    <footer>Programs are plain Python files: run them with <code>python3 file.py</code> on the VMX while the Studica driver is running.</footer>`;
+  app.querySelectorAll('.names input').forEach(i => { i.oninput = () => { NAMES[i.dataset.k] = i.value.trim().replace(/^\/+/, '') || DEF[i.dataset.k]; store.set('st_names', NAMES); }; });
+  const list = app.querySelector('#list'); let lvl = 0;
+  T.forEach((t, i) => {
+    if (t.lvl !== lvl) { lvl = t.lvl; const d = document.createElement('div'); d.className = 'lvl'; d.innerHTML = `${LV[lvl][0]}<small>${LV[lvl][1]}</small>`; list.append(d); }
+    const b = document.createElement('button'); b.className = 'tut' + (DONE[i] ? ' done' : '');
+    b.innerHTML = `<span class="n">${DONE[i] ? '✓' : i + 1}</span><span><b>${t.title}</b><small>${t.sub}</small></span><span class="go">›</span>`;
+    b.onclick = () => { location.hash = `t${i + 1}`; }; list.append(b);
+  });
+  window.scrollTo(0, 0);
+}
+
+function lesson(ti, si) {
+  const t = T[ti]; if (!t) return hub();
+  if (si >= t.steps.length) return finish(ti);
+  const s = t.steps[si]; document.title = `${ti + 1}. ${t.title}`;
+  app.innerHTML = `<div class="top"><a href="#">← All tutorials</a><span class="sp"></span><a href="sensors/#${t.lab}">🔬 See it in 3D</a></div>
+    <h1>${ti + 1}. ${t.title}</h1>
+    <div class="dots">${t.steps.map((_, i) => `<i class="${i < si ? 'on' : i === si ? 'cur' : ''}"></i>`).join('')}</div>
+    <div class="card"><span class="kind">${KIND[s.k]}</span><h2>${s.h}</h2><div id="body"></div></div>
+    <div class="nav"><button class="btn ghost" id="back">← Back</button><button class="btn" id="next">${si === t.steps.length - 1 ? 'Finish ✓' : 'Next →'}</button></div>`;
+  const body = app.querySelector('#body'), next = app.querySelector('#next');
+  app.querySelector('#back').onclick = () => { location.hash = si ? `t${ti + 1}s${si + 1 - 1}` : ''; };
+  next.onclick = () => { location.hash = `t${ti + 1}s${si + 2}`; };
+  if (s.p) { const d = document.createElement('div'); d.innerHTML = sub(s.p); body.append(d); }
+  if (s.k === 'cmd') {
+    body.append(cmdBox(s.cmd));
+    const see = document.createElement('div'); see.className = 'see'; see.innerHTML = '<b>You should see:</b> ' + sub(s.see); body.append(see);
+    if (s.cmd2) body.append(cmdBox(s.cmd2));
+  }
+  if (s.k === 'blank') {
+    const pre = document.createElement('pre'); const answers = [];
+    pre.innerHTML = esc(sub(s.code)).replace(/⟦([^⟧]*)⟧/g, (_, a) => { a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); answers.push(a.split('|')); const w = Math.max(3, a.split('|')[0].length + 1); return `<input size="${w}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="gap ${answers.length}">`; });
+    body.append(pre);
+    const row = document.createElement('div'); row.className = 'row'; const msg = document.createElement('span'); msg.className = 'msg';
+    const chk = document.createElement('button'); chk.className = 'btn sm'; chk.textContent = 'Check';
+    const show = document.createElement('button'); show.className = 'btn ghost sm'; show.textContent = 'Show answers';
+    const cp = copyBtn(fullCode(s.code), 'Copy full code'); cp.disabled = true;
+    const inputs = [...pre.querySelectorAll('input')], norm = v => v.trim().replace(/^['"]|['"]$/g, '').toLowerCase();
+    let tries = 0;
+    chk.onclick = () => { tries++; let ok = 0; inputs.forEach((inp, i) => { const good = answers[i].some(a => norm(a) === norm(inp.value)); inp.className = good ? 'ok' : 'no'; ok += good; });
+      if (ok === inputs.length) { msg.className = 'msg ok'; msg.textContent = 'All correct ✓'; cp.disabled = false; } else { msg.className = 'msg no'; msg.textContent = `${ok} of ${inputs.length} right. ${tries > 1 ? 'Stuck? Show answers.' : 'Try again.'}`; } };
+    show.onclick = () => { inputs.forEach((inp, i) => { inp.value = answers[i][0]; inp.className = 'ok'; }); cp.disabled = false; msg.className = 'msg ok'; msg.textContent = 'Read each gap and say why it is right.'; };
+    inputs.forEach(i => { i.onkeydown = e => { if (e.key === 'Enter') chk.click(); }; });
+    row.append(chk, show, cp, msg); body.append(row);
+    const save = document.createElement('p'); save.innerHTML = `Save it as <code>${s.file}</code>${s.run ? ', then run:' : '.'}`; body.append(save);
+    if (s.run) body.append(cmdBox(s.run));
+  }
+  if (s.k === 'quiz') {
+    const q = document.createElement('p'); q.innerHTML = sub(s.q); body.append(q);
+    const why = document.createElement('div'); why.className = 'why'; why.innerHTML = sub(s.why);
+    s.opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = sub(o);
+      b.onclick = () => { if (i === s.a) { b.classList.add('right'); why.classList.add('show'); } else b.classList.add('wrong'); }; body.append(b); });
+    body.append(why);
+  }
+  if (s.k === 'bug') {
+    const pre = document.createElement('pre'); pre.className = 'bug'; const why = document.createElement('div'); why.className = 'why'; why.innerHTML = sub(s.why);
+    s.code.forEach((ln, i) => { const sp = document.createElement('span'); sp.textContent = ln; sp.tabIndex = 0; sp.setAttribute('role', 'button');
+      const pick = () => { if (i === s.a) { sp.classList.add('right'); why.classList.add('show'); } else sp.classList.add('wrong'); };
+      sp.onclick = pick; sp.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; pre.append(sp); });
+    body.append(pre, why);
+  }
+  if (s.hint) { const d = document.createElement('details'); d.className = 'hint'; d.innerHTML = `<summary>${s.k === 'task' ? 'Stuck? Show a hint' : 'Hint'}</summary><div class="see">${sub(s.hint)}</div>`; body.append(d); }
+  window.scrollTo(0, 0);
+}
+
+function finish(ti) {
+  DONE[ti] = true; store.set('st_done', DONE);
+  const nx = T[ti + 1];
+  app.innerHTML = `<div class="top"><a href="#">← All tutorials</a></div><div class="card fin"><div class="big">${nx ? '✅' : '🏁'}</div>
+    <h2>${T[ti].title}: done</h2><p>${nx ? `Next: <b>${nx.title}</b>` : 'You have built a robot that senses, decides and acts. That is navigation.'}</p>
+    <div class="nav">${nx ? `<button class="btn" id="go">Next tutorial →</button>` : ''}<button class="btn ghost" id="all">All tutorials</button></div></div>`;
+  if (nx) app.querySelector('#go').onclick = () => { location.hash = `t${ti + 2}`; };
+  app.querySelector('#all').onclick = () => { location.hash = ''; };
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  const m = location.hash.match(/^#t(\d+)(?:s(\d+))?$/);
+  if (!m) return hub();
+  lesson(+m[1] - 1, m[2] ? +m[2] - 1 : 0);
+}
+window.addEventListener('hashchange', route);
+window.__tut = { T, fullCode };
+route();
+</script>
+</body>
+</html>

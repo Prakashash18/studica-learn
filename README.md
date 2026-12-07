@@ -25,6 +25,17 @@ This is a pretend VMX where students type the real commands and get realistic ou
 - 7 guided missions that check each step, with hints and a "show command" option
 - Common mistakes are taught on the spot: building inside `src/`, forgetting to `source`, `~` after `:=`, a missing `super().__init__`, and the motor that keeps spinning after Ctrl+C
 
+## 🧩 Mini tutorials
+**https://prakashash18.github.io/studica-learn/tutorials.html**
+
+Ten short, scaffolded tutorials for the real robot, one device at a time. Each is about five steps and mixes terminal commands, fill-the-gap Python, predict-then-try questions, fix-the-bug and a small challenge with a hidden hint.
+
+- **Level 1, one motor:** spin a wheel from the terminal, from Python, for a set time, for a set distance (encoder)
+- **Level 2, one sensor:** ultrasonic, IMU heading, push button
+- **Level 3, sensor + motor:** hand near → wheel stops, turn exactly 90°, drive and stop before a wall
+
+Topic names are filled in from "My robot's names" on the page. Level 3 assumes three omni wheels. The programs are plain `python3 file.py` scripts, not ROS packages.
+
 ## 🔬 The Sensor Lab
 **https://prakashash18.github.io/studica-learn/sensors/**
 
