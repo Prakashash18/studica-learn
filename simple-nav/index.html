@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Simple navigation package: Studica ROS 2</title>
+<meta name="description" content="Step by step: create a ROS 2 package for the Studica robot with its own driver YAML and settings YAML, build it, and tune a drive-stop-turn navigation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:17px;line-height:1.5}
+button,input{font-family:inherit}
+code{font-family:var(--mono);background:var(--panel2);color:var(--yellow);padding:1px 6px;border-radius:6px;font-size:.86em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+.wrap{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 48px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap}
+.top .sp{flex:1}
+h1{font-size:1.55rem;line-height:1.2;margin:6px 0 8px}
+h1 span{color:var(--accent)}
+h2{font-size:1.15rem;margin:0 0 6px}
+p{margin:6px 0}
+.lead{color:#c9d6e2}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin:12px 0;padding:14px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 14px;font-weight:800;font-size:.85rem;cursor:pointer}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.tip{background:rgba(255,181,71,.1);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;margin:10px 0;font-size:.92rem}
+.good{background:rgba(61,220,151,.08);border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;display:flex;align-items:center;gap:10px;font:700 .8rem var(--mono);color:var(--muted)}
+.prog .bar{flex:1;height:6px;background:var(--panel2);border-radius:9px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.tree{font:13px/1.6 var(--mono);white-space:pre;overflow-x:auto;color:#cfe3f3;margin:8px 0 0}
+.tree b{color:var(--yellow);font-weight:400}
+</style>
+<div class="top"><a href="../index.html">← Course</a><span class="sp"></span><a href="../build/">🧭 Build guide</a><a href="../quiz/">📝 Quiz</a></div>
+<h1>Simple navigation: <span>your own package</span></h1>
+<p class="lead">Build a ROS 2 package that drives the robot forward, stops before a wall, turns, and drives again. Each project keeps <b>its own two YAML files</b>, so different projects can use different hardware and settings.</p>
+<div class="card">
+  <h2>What you will make</h2>
+  <div class="tree" id="tree"></div>
+  <p style="margin-top:10px;font-size:.92rem"><b>driver.yaml</b> tells the Studica driver what is plugged in. <b>wander.yaml</b> holds your program's numbers. Change either one without rebuilding.</p>
+</div>
+<div class="prog"><span id="pTxt">0 / 11</span><span class="bar"><i id="pBar"></i></span></div>
+
+<style>
+.robot summary{cursor:pointer;font-weight:800;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.robot summary::-webkit-details-marker{display:none}
+.robot summary::after{content:"▾";color:var(--muted)}
+.robot[open] summary::after{content:"▴"}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.grid label{font-size:.8rem;color:var(--muted);font-weight:700}
+.grid input{display:block;width:100%;margin-top:3px;min-height:40px;background:#05090d;border:1px solid var(--line);border-radius:9px;color:var(--text);font:16px var(--mono);padding:0 10px}
+.grid h3{grid-column:1/-1;margin:8px 0 -2px;font-size:.85rem;color:var(--accent)}
+</style>
+<details class="card robot" id="robot">
+  <summary>⚙️ Your robot and settings</summary>
+  <p style="font-size:.9rem;color:var(--muted)">Change these to match your robot. Every file and command below updates. Saved on this device.</p>
+  <div class="grid" id="form"></div>
+  <p style="margin-top:12px"><button class="btn" id="reset">Reset to defaults</button></p>
+</details>
+
+<style>
+.step{padding:0;overflow:hidden}
+.step .sh{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.step .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font:700 .85rem var(--mono);color:var(--muted)}
+.step.done .n{background:var(--accent);color:#04120b}
+.step .sh h2{flex:1;margin:0;font-size:1.05rem}
+.step .sh label{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+.step .sh input{width:22px;height:22px;accent-color:var(--accent);margin:0}
+.step .bd{padding:0 14px 14px}
+.step.done .bd{opacity:.75}
+.cmd{position:relative;margin:10px 0}
+.cmd .lbl{display:flex;justify-content:space-between;align-items:center;font:700 .72rem var(--mono);color:var(--muted);margin-bottom:4px}
+.cmd .lbl .btn{min-height:30px;padding:0 10px;font-size:.75rem}
+.cmd pre{margin:0;background:#05090d;border:1px solid #24323f;border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);color:#cfe3f3;overflow-x:auto;white-space:pre}
+.cmd.sh pre{color:var(--accent)}
+.see{font-size:.9rem;margin-top:8px}
+.see b{color:var(--accent)}
+.fix{font-size:.9rem;margin-top:6px;color:#f3d9b0}
+.fix b{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+td,th{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:.8rem}
+</style>
+<div id="steps"></div>
+
+<div class="card good" style="border:1px solid var(--accent)">
+  <h2>➕ Starting a new project</h2>
+  <p>Repeat steps 1–5 with a new package name (change it in <b>Your robot</b> above, and every command updates). Then edit that project's own <code>driver.yaml</code>, for example to add a <code>back_sonar</code>.</p>
+  <p>Only <b>one driver</b> can run on a VMX at a time. Stop the old one with <code>Ctrl+C</code> in terminal 1, then start it again with the new project's <code>driver.yaml</code> (step 6).</p>
+  <p>Want exact 90° turns? The <a href="../build/">build guide</a> uses the IMU's yaw instead of a timer.</p>
+</div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const DEF = { pkg: 'simple_nav', titan: 'titan0', can_id: 42, sonar: 'front_sonar', ping: 8, echo: 9,
+  left_motor: 0, right_motor: 1, back_motor: 2, left_dir: 1.0, right_dir: -1.0,
+  speed: 0.25, turn_speed: 0.20, stop_distance: 0.30, turn_time: 1.0 };
+const FIELDS = [
+  ['Package', [['pkg', 'Package name', 'name']]],
+  ['Driver YAML (hardware)', [['titan', 'Titan label', 'name'], ['can_id', 'Titan CAN ID', 'int'], ['sonar', 'Sonar label', 'name'], ['ping', 'Sonar TRIG row (ping)', 'int'], ['echo', 'Sonar ECHO row (echo)', 'int']]],
+  ['Settings YAML (your program)', [['left_motor', 'Front-left motor port', 'int'], ['right_motor', 'Front-right motor port', 'int'], ['back_motor', 'Back motor port', 'int'],
+    ['left_dir', 'Left direction (1.0 or -1.0)', 'num'], ['right_dir', 'Right direction', 'num'], ['speed', 'Speed (0 to 1)', 'num'],
+    ['turn_speed', 'Turn speed', 'num'], ['stop_distance', 'Stop distance (m)', 'num'], ['turn_time', 'Turn time (s)', 'num']]],
+];
+let S = { ...DEF, ...store.get('sn_robot', {}) };
+let DONE = store.get('sn_done', {});
+const f1 = v => { const n = Number(v); return Number.isInteger(n) ? n.toFixed(1) : String(n); };
+const clean = (v, kind) => {
+  if (kind === 'name') return String(v).replace(/[^A-Za-z0-9_]/g, '') || 'x';
+  if (kind === 'int') return Math.max(0, Math.round(Number(v) || 0));
+  const n = Number(v); return Number.isFinite(n) ? n : 0;
+};
+
+/* ---------------------------------------------------- files */
+const F = {
+  driver: () => `control_server:
+  ros__parameters:
+    titan:
+      enabled: true
+      sensors: ["${S.titan}"]
+      ${S.titan}:
+        can_id: ${S.can_id}
+        motor_freq: 15600
+        m_0: {encoder_mode: "quadrature", dist_per_tick: 0.0006830601}
+        m_1: {encoder_mode: "quadrature", dist_per_tick: 0.0006830601}
+        m_2: {encoder_mode: "quadrature", dist_per_tick: 0.0006830601}
+    ultrasonic:
+      enabled: true
+      sensors: ["${S.sonar}"]
+      ${S.sonar}: {ping: ${S.ping}, echo: ${S.echo}, frame_id: "${S.sonar}_link"}
+`,
+  settings: () => `wander:                # must match the node name in the code
+  ros__parameters:
+    titan: "${S.titan}"    # must match the Titan label in driver.yaml
+    sonar: "${S.sonar}"    # must match the sonar label in driver.yaml
+    left_motor: ${S.left_motor}
+    right_motor: ${S.right_motor}
+    back_motor: ${S.back_motor}
+    left_dir: ${f1(S.left_dir)}      # flip to the other sign if that wheel goes backwards
+    right_dir: ${f1(S.right_dir)}
+    speed: ${f1(S.speed)}        # 0.0 to 1.0
+    turn_speed: ${f1(S.turn_speed)}   # negative = turn the other way
+    stop_distance: ${f1(S.stop_distance)}  # metres
+    turn_time: ${f1(S.turn_time)}      # seconds spent turning
+`,
+  code: () => `import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data as QOS
+from std_msgs.msg import Float64
+from sensor_msgs.msg import Range
+
+
+class Wander(Node):
+    def __init__(self):
+        super().__init__('wander')     # must match the first line of wander.yaml
+        # settings: these are defaults, wander.yaml replaces them
+        defaults = {'titan': 'titan0', 'sonar': 'front_sonar',
+                    'left_motor': 0, 'right_motor': 1, 'back_motor': 2,
+                    'left_dir': 1.0, 'right_dir': -1.0, 'speed': 0.25,
+                    'turn_speed': 0.20, 'stop_distance': 0.30, 'turn_time': 1.0}
+        for name, value in defaults.items():
+            self.declare_parameter(name, value)
+        p = lambda name: self.get_parameter(name).value
+        self.speed, self.turn_speed = p('speed'), p('turn_speed')
+        self.left_dir, self.right_dir = p('left_dir'), p('right_dir')
+        self.stop_distance, self.turn_time = p('stop_distance'), p('turn_time')
+
+        # motors (publish) and sonar (subscribe)
+        motor = lambda n: self.create_publisher(Float64, f"/{p('titan')}/m_{n}/cmd", 10)
+        self.motors = [motor(p('left_motor')), motor(p('right_motor')), motor(p('back_motor'))]
+        self.create_subscription(Range, f"/{p('sonar')}/range", self.on_range, QOS)
+
+        self.dist = None
+        self.state, self.t = 'DRIVE', 0.0
+        self.create_timer(0.05, self.tick)            # 20 times a second
+        self.get_logger().info(f'speed {self.speed}, stop at {self.stop_distance} m')
+
+    def on_range(self, msg):                          # SENSE
+        self.dist = msg.range                         # inf = nothing within 4 m
+
+    def send(self, left, right, back):                # ACT
+        for pub, value in zip(self.motors, (left, right, back)):
+            pub.publish(Float64(data=float(value)))
+
+    def tick(self):                                   # DECIDE
+        if self.dist is None:
+            self.send(0, 0, 0)                        # wait for the sonar
+            return
+        if self.state == 'DRIVE':
+            if self.dist > self.stop_distance:
+                self.send(self.speed * self.left_dir, self.speed * self.right_dir, 0)
+            else:
+                self.get_logger().info(f'wall at {self.dist:.2f} m -> TURN')
+                self.state, self.t = 'TURN', 0.0
+        else:
+            s = self.turn_speed
+            self.send(s, s, s)                        # same on all 3 = spin on the spot
+            self.t += 0.05
+            if self.t >= self.turn_time:
+                self.get_logger().info('-> DRIVE')
+                self.state = 'DRIVE'
+
+
+def main():
+    rclpy.init()
+    rclpy.spin(Wander())
+`,
+};
+const P = () => `~/studica_ws/src/${S.pkg}`;
+
+/* ---------------------------------------------------- steps
+   each: h, p (html), blocks [[label, textFn, isShell]], see, fix */
+const STEPS = () => [
+  { h: 'Create the package', p: 'In <b>terminal 1</b> on the VMX. This makes the package folder, its build files, an empty node called <code>wander</code>, and a <code>config</code> folder for your YAML files.',
+    blocks: [['terminal 1', () => `cd ~/studica_ws/src
+ros2 pkg create --build-type ament_python --node-name wander ${S.pkg} --dependencies rclpy std_msgs sensor_msgs
+mkdir -p ${P()}/config`, 1]],
+    see: 'A list of files being created, with no errors.', fix: '<b>"already exists":</b> you made this package before. Pick another name in <b>Your robot</b>, or carry on with step 2.' },
+  { h: 'Driver YAML: the hardware', p: 'Tells the Studica driver what is plugged in, and where. Open the file, paste, then save with <code>Ctrl+O</code>, <code>Enter</code>, <code>Ctrl+X</code>.',
+    blocks: [['terminal 1', () => `nano ${P()}/config/driver.yaml`, 1], ['driver.yaml', F.driver]],
+    see: 'The first line is exactly <code>control_server:</code>. The labels you choose become topic names: <code>/' + S.titan + '/m_0/cmd</code> and <code>/' + S.sonar + '/range</code>.',
+    fix: 'Indent with <b>spaces</b>, never tabs. Lines at the same level must line up exactly.' },
+  { h: 'Settings YAML: your program', p: 'Your program\'s numbers live here, so you can tune without touching the code.',
+    blocks: [['terminal 1', () => `nano ${P()}/config/wander.yaml`, 1], ['wander.yaml', F.settings]],
+    see: 'The first line is exactly <code>wander:</code>, the node name.' },
+  { h: 'The code', p: 'Empty the file the package came with, then paste this. Find the three parts: <b>SENSE</b>, <b>DECIDE</b>, <b>ACT</b>. Each name in <code>defaults</code> has a matching line in <code>wander.yaml</code>.',
+    blocks: [['terminal 1', () => `> ${P()}/${S.pkg}/wander.py
+nano ${P()}/${S.pkg}/wander.py`, 1], ['wander.py', F.code]] },
+  { h: 'Build', p: 'Build again after every change to the <b>code</b>. Changing a YAML file does not need a build.',
+    blocks: [['terminal 1', () => `cd ~/studica_ws && colcon build --packages-select ${S.pkg}`, 1]],
+    see: '<code>Finished &lt;&lt;&lt; ' + S.pkg + '</code> and <code>Summary: 1 package finished</code>.',
+    fix: '<b>SyntaxError or IndentationError:</b> the paste went wrong. Empty the file and paste again.' },
+  { h: 'Start the driver with this project\'s hardware', p: 'In <b>terminal 1</b>. Leave it running for the rest of the steps.',
+    blocks: [['terminal 1', () => `ros2 launch studica_control studica_launch.py params_file:=$HOME/studica_ws/src/${S.pkg}/config/driver.yaml`, 1]],
+    see: 'Lines for <code>' + S.titan + '</code> and <code>' + S.sonar + '</code>, and no red <code>[ERROR]</code> lines.',
+    fix: '<b>YAML error with a line number:</b> a tab or a mis-indented line in driver.yaml.<br><b>No response from the Titan:</b> battery off, CAN wires swapped, or the CAN ID does not match your Titan.' },
+  { h: 'Check the hardware', p: 'Open <b>terminal 2</b>. Move your hand towards the sonar and away while <code>echo</code> runs. Stop it with <code>Ctrl+C</code>.',
+    blocks: [['terminal 2', () => `source ~/studica_ws/install/setup.bash
+ros2 topic list
+ros2 topic echo /${S.sonar}/range`, 1]],
+    see: '<code>/' + S.titan + '/m_0/cmd</code> and <code>/' + S.sonar + '/range</code> in the list. <code>range:</code> follows your hand in metres.',
+    fix: '<b>Only /rosout and /parameter_events:</b> run <code>echo $RMW_IMPLEMENTATION</code>. It must say <code>rmw_cyclonedds_cpp</code>.<br><b>Always .inf:</b> TRIG and ECHO swapped, the rows in driver.yaml don\'t match your wiring, or the sensor has no 5 V.' },
+  { h: 'Run it, wheels off the table', p: 'In <b>terminal 2</b>. The extra words tell ROS to load <b>this project\'s</b> settings.',
+    blocks: [['terminal 2', () => `ros2 run ${S.pkg} wander --ros-args --params-file ~/studica_ws/src/${S.pkg}/config/wander.yaml`, 1],
+      ['terminal 3: was the YAML read?', () => `ros2 param get /wander stop_distance`, 1]],
+    see: 'The front wheels turn. Put your hand 20 cm in front of the sonar: the log shows <code>-> TURN</code> and all three wheels spin for ' + f1(S.turn_time) + ' s. Terminal 3 prints <code>' + f1(S.stop_distance) + '</code>.',
+    fix: '<b>Package not found:</b> you skipped <code>source</code> in this terminal.<br><b>Terminal 3 shows the default after you edited the file:</b> the first line of wander.yaml is not exactly <code>wander:</code>.<br><b>Nothing moves:</b> is the driver still running in terminal 1?' },
+  { h: 'Floor test', p: 'Put the robot 1 m from a wall, facing it, with space to turn. Keep <code>speed</code> at 0.25 or less for the first run. Run the step 8 command again, with one person ready to lift the robot.' },
+  { h: 'Emergency stop', p: 'After <code>Ctrl+C</code> the driver keeps sending the <b>last</b> speed it received, so the wheels can keep turning. Lift the robot and send zero to every motor:',
+    blocks: [['any terminal', () => `for i in 0 1 2; do ros2 topic pub --once /${S.titan}/m_$i/cmd std_msgs/msg/Float64 "{data: 0.0}"; done`, 1]] },
+  { h: 'Tune with wander.yaml only', p: 'Change one number, save, run step 8 again. No build needed.',
+    table: [['Hits the wall', 'Lower <code>speed</code> or raise <code>stop_distance</code>'], ['Goes backwards', 'Flip both <code>left_dir</code> and <code>right_dir</code>'],
+      ['Spins instead of going straight', 'Flip one of them'], ['Turns too little or too much', 'Change <code>turn_time</code>'], ['Turns the wrong way', 'Make <code>turn_speed</code> negative']] },
+];
+
+/* ---------------------------------------------------- render */
+function renderForm() {
+  $('form').innerHTML = FIELDS.map(([g, fs]) => `<h3>${g}</h3>` + fs.map(([k, l, kind]) =>
+    `<label>${l}<input data-k="${k}" data-kind="${kind}" ${kind === 'name' ? 'autocapitalize="off" spellcheck="false"' : 'inputmode="decimal"'}></label>`).join('')).join('');
+  $('form').querySelectorAll('input').forEach(i => { i.value = S[i.dataset.k]; });
+}
+function renderTree() {
+  $('tree').innerHTML = `${S.pkg}/
+├── config/
+│   ├── <b>driver.yaml</b>  ← hardware
+│   └── <b>wander.yaml</b>  ← settings
+├── ${S.pkg}/
+│   └── <b>wander.py</b>    ← your code
+├── package.xml
+└── setup.py`;
+}
+function renderSteps() {
+  const steps = STEPS();
+  $('steps').innerHTML = steps.map((s, i) => `
+  <section class="card step${DONE[i] ? ' done' : ''}" id="s${i + 1}">
+    <div class="sh"><span class="n">${i + 1}</span><h2>${s.h}</h2><label><input type="checkbox" data-i="${i}" ${DONE[i] ? 'checked' : ''}>Done</label></div>
+    <div class="bd">
+      ${s.p ? `<p>${s.p}</p>` : ''}
+      ${(s.blocks || []).map((b, j) => `<div class="cmd${b[2] ? ' sh' : ''}"><div class="lbl"><span>${b[0]}</span><button class="btn" data-copy="${i}-${j}">Copy</button></div><pre data-code="${i}-${j}"></pre></div>`).join('')}
+      ${s.table ? `<table><tr><th>Problem</th><th>Change in wander.yaml</th></tr>${s.table.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>` : ''}
+      ${s.see ? `<div class="see"><b>✓ You should see:</b> ${s.see}</div>` : ''}
+      ${s.fix ? `<div class="fix"><b>If not:</b> ${s.fix}</div>` : ''}
+    </div>
+  </section>`).join('');
+  steps.forEach((s, i) => (s.blocks || []).forEach((b, j) => { document.querySelector(`[data-code="${i}-${j}"]`).textContent = b[1](); }));
+  progress();
+}
+function progress() {
+  const n = STEPS().length, d = Object.values(DONE).filter(Boolean).length;
+  $('pTxt').textContent = `${d} / ${n}`; $('pBar').style.width = (d / n * 100) + '%';
+}
+function renderAll() { renderTree(); renderSteps(); }
+
+$('form').addEventListener('change', e => {
+  const i = e.target; if (!i.dataset.k) return;
+  S[i.dataset.k] = clean(i.value, i.dataset.kind); i.value = S[i.dataset.k];
+  store.set('sn_robot', S); renderAll();
+});
+$('reset').addEventListener('click', () => { S = { ...DEF }; store.set('sn_robot', S); renderForm(); renderAll(); });
+$('steps').addEventListener('change', e => {
+  const c = e.target; if (c.dataset.i == null) return;
+  DONE[c.dataset.i] = c.checked; store.set('sn_done', DONE);
+  c.closest('.step').classList.toggle('done', c.checked); progress();
+});
+$('steps').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const pre = document.querySelector(`[data-code="${b.dataset.copy}"]`);
+  const ok = () => { b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected: copy it'; };
+  try { navigator.clipboard.writeText(pre.textContent).then(ok, fallback); } catch (err) { fallback(); }
+});
+renderForm(); renderAll();
+}
+</script>
+</body>
+</html>
