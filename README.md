@@ -50,6 +50,11 @@ Ten short, scaffolded tutorials for the real robot, one device at a time. Each i
 
 Topic names are filled in from "My robot's names" on the page. Level 3 assumes three omni wheels. The programs are plain `python3 file.py` scripts, not ROS packages.
 
+## 📦 Simple navigation package
+**https://prakashash18.github.io/studica-learn/simple-nav/**
+
+11 steps to create a ROS 2 package that drives to a wall, stops, turns and drives again. Each project keeps its own `config/driver.yaml` (hardware, passed to the driver with `params_file:=`) and `config/wander.yaml` (tuning, passed to the node with `--params-file`). A "Your robot" form updates every file and command to match the student's labels, ports and settings; Copy buttons and step checkboxes are saved on the device.
+
 ## 📝 Quick quiz
 **https://prakashash18.github.io/studica-learn/quiz/**
 
