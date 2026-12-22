@@ -25,6 +25,27 @@ This is a pretend VMX where students type the real commands and get realistic ou
 - 7 guided missions that check each step, with hints and a "show command" option
 - Common mistakes are taught on the spot: building inside `src/`, forgetting to `source`, `~` after `:=`, a missing `super().__init__`, and the motor that keeps spinning after Ctrl+C
 
+## 🗺️ Route navigation simulator
+**https://prakashash18.github.io/studica-learn/route-sim/**
+
+Students create a ROS 2 package, write small Python nodes and watch a simulated robot drive a route on a map. Their Python really runs, in the browser, so any working program is accepted and mistakes give real error messages.
+
+| Lesson | They make | New idea |
+|---|---|---|
+| 1. Make a package | `route_nav` | package, build, source, run |
+| 2. Make the robot move | `drive.py` | publish on `/cmd_vel` |
+| 3. Stop at the right place | `stop_at.py` | subscribe to `/pose`, `setup.py` |
+| 4. Drive to any point | `go_to_goal.py` | a node that waits for `/goal` |
+| 5. Follow a route | `route_planner.py` | two nodes working together |
+| 6. Plan your own route | their own `ROUTE` | challenge room with shelves |
+
+- Only a few commands: `cd`, `ls`, `nano`, `ros2 pkg create`, `colcon build`, `source`, `ros2 run`, `ros2 topic`, `ros2 node`
+- Starter code has `____` blanks to fill. Every step has a hint, and command and code steps also have a "Show me" button
+- A class can start at any lesson: the files from earlier lessons are added automatically
+- Differences from the real robot: the simulated robot already has `/cmd_vel` and `/pose`, which the Studica driver does not provide by itself. `time.sleep()`, launch files and custom messages are not supported
+
+Files: `route-sim/js/` (`lessons.js` holds the steps and starter code, `rclpy_shim.py` is the stand-in for `rclpy`), `route-sim/vendor/` (MicroPython for WebAssembly, MIT). It needs to be served over http.
+
 ## 🧭 Wires to navigation
 **https://prakashash18.github.io/studica-learn/build/**
 

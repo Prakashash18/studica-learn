@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Route Navigation Simulator: Studica ROS 2</title>
+<meta name="description" content="Create a ROS 2 package, write small Python nodes, and watch a simulated robot follow a route. Runs in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.5 Nunito,system-ui,sans-serif}
+button,input,select{font-family:inherit}
+code,pre{font-family:var(--mono)}
+code{background:var(--panel2);color:var(--yellow);padding:1px 5px;border-radius:5px;font-size:.86em;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 32px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:.85rem}
+h1{font-size:1.2rem;margin:0;line-height:1.2}
+.less{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.less button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--muted);font:700 .9rem var(--mono);cursor:pointer}
+.less button.ok{border-color:var(--accent);color:var(--accent)}
+.less button.now{background:var(--accent2);border-color:var(--accent2);color:#04121f}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"card" "map" "term" "nodes"}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.btn{min-height:38px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-weight:800;font-size:.85rem;cursor:pointer}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#04120b}
+.btn:disabled{opacity:.45;cursor:default}
+:is(button,input,select,textarea,a,canvas):focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+/* lesson card */
+#lesson{grid-area:card;border-color:var(--accent2)}
+#lesson.flash{animation:flash .7s}
+@keyframes flash{30%{border-color:var(--accent);background:#1b3a33}}
+.lh{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.lh b{color:var(--accent2)}
+.lh span{color:var(--muted);font:700 .8rem var(--mono);white-space:nowrap}
+#txt{font-size:1.06rem;margin:6px 0 10px}
+#txt pre{background:#05090d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0 0;color:var(--yellow);font-size:.85rem;overflow-x:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#help{margin-top:10px;font-size:.95rem;border-left:3px solid var(--warn);padding-left:10px}
+#help pre{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--accent);font-size:.88rem}
+#help:empty{display:none}
+/* map */
+#side{display:contents}
+#mapc{grid-area:map}#nc{grid-area:nodes}
+canvas{display:block;width:100%;border-radius:8px;touch-action:manipulation;cursor:crosshair}
+.stat{display:flex;justify-content:space-between;gap:10px;font:700 .8rem var(--mono);color:var(--muted);margin:8px 0;flex-wrap:wrap}
+.stat .crash{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin:0}
+th{text-align:left;color:var(--muted);font-size:.78rem;font-weight:700}
+td,th{padding:4px 6px 4px 0;vertical-align:top}
+td{border-top:1px solid var(--line)}
+td:first-child{font:700 .84rem var(--mono)}
+.tp{display:inline-block;font:700 .76rem var(--mono);border-radius:5px;padding:1px 6px;margin:1px 3px 1px 0;background:var(--panel2);color:var(--c,var(--text))}
+/* terminal */
+#work{grid-area:term;display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;min-height:36px;background:var(--panel);border:1px solid var(--line);border-bottom:0;color:var(--muted);border-radius:9px 9px 0 0;padding:0 12px;font-weight:800;font-size:.82rem;cursor:pointer}
+.tabs button.on{background:#05090d;color:var(--text)}
+.tabs .busy::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px}
+#tw{position:relative;height:330px;background:#05090d;border:1px solid var(--line);border-radius:0 12px 0 0}
+.out{position:absolute;inset:0;overflow-y:auto;padding:10px;font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:#cfe3f3}
+.out .pr{color:var(--accent)}.out .pth,.out .d{color:var(--accent2)}.out .e{color:var(--bad)}.out .w{color:var(--warn)}.out .m{color:var(--muted)}
+.out .tip,.out .ok{font-family:Nunito,sans-serif;font-size:14px;color:var(--yellow)}.out .ok{color:var(--accent);font-weight:800}
+.lk{background:none;border:0;color:var(--accent2);text-decoration:underline;font-weight:800;padding:0;cursor:pointer;font-size:inherit}
+.bar{display:flex;gap:6px;padding:8px;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;flex-wrap:wrap}
+.bar input{flex:1 1 200px;min-height:42px;background:#05090d;border:1px solid var(--line);border-radius:9px;color:var(--text);font:16px var(--mono);padding:0 10px}
+.bar input:disabled{opacity:.55}
+.bar .stop{color:var(--bad)}
+.bar .stop.hot{background:var(--bad);border-color:var(--bad);color:#1c0505}
+/* editor */
+#ed{display:none;flex-direction:column;border:1px solid var(--yellow);border-radius:12px;overflow:hidden;background:#05090d}
+#work.editing #ed{display:flex}#work.editing>:not(#ed){display:none}
+.eh{display:flex;align-items:center;gap:8px;background:var(--panel);padding:8px 10px;flex-wrap:wrap}
+.eh b{font:700 .85rem var(--mono);flex:1 1 140px;overflow-wrap:anywhere}
+#code{position:relative;height:420px;overflow:auto;font:14px/21px var(--mono)}
+#code .in{position:relative;min-width:100%;width:max-content;min-height:100%;display:grid;grid-template-columns:40px 1fr}
+#gut{color:#4a6076;text-align:right;padding:8px 8px 8px 0;white-space:pre;user-select:none}
+#gut .err{color:#1c0505;background:var(--bad)}
+.stack{position:relative;padding-right:24px}
+#hl,#ta{margin:0;padding:8px 0 40px;font:inherit;white-space:pre;tab-size:4;letter-spacing:0;border:0}
+#hl{pointer-events:none;color:#cfe3f3}
+#hl .c{color:#7d8fa1}#hl .s{color:#9fe0b8}#hl .k{color:#7cc4ff}#hl .b{background:var(--yellow);color:#1c1600;border-radius:3px}
+#ta{position:absolute;inset:0;width:100%;height:100%;background:none;color:transparent;caret-color:#fff;resize:none;overflow:hidden;outline:none!important}
+#ta::selection{background:rgba(79,179,255,.35)}
+#em{font-size:.88rem;color:var(--muted);padding:6px 10px;background:var(--panel);min-height:34px}
+details.card{margin-top:14px;font-size:.95rem}summary{font-weight:800;cursor:pointer}
+@media(min-width:900px){
+  .grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"card map" "term map";grid-template-rows:auto 1fr;align-items:start}
+  #side{grid-area:map;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}#tw{height:min(52vh,460px);min-height:300px}#code{height:min(60vh,560px)}
+}
+@media(max-width:899px){#tw{height:250px}.bar input{flex-basis:100%}#mapc .btn{flex:1;padding:0 6px;font-size:.78rem}.stat{margin:6px 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../index.html">← Course</a><h1>Route Navigation Simulator</h1><nav class="less" id="less" aria-label="Lessons"></nav></div>
+  <main class="grid">
+    <section class="card" id="lesson" aria-live="polite">
+      <div class="lh"><b id="lt"></b><span id="ls"></span></div>
+      <div id="txt"></div>
+      <div class="row" id="lb"><button class="btn" id="hint">Hint</button><button class="btn" id="show">Show me</button><button class="btn go" id="next" hidden>Next lesson</button></div>
+      <div id="help"></div>
+    </section>
+    <div id="side"><section class="card" id="mapc" aria-label="Robot map">
+      <canvas id="map" tabindex="-1" role="img" aria-label="Map of the room, seen from above"></canvas>
+      <div class="stat"><span id="pose"></span><span id="state"></span></div>
+      <div class="row"><button class="btn" id="home">Robot to start</button><button class="btn" id="fast" aria-pressed="false">Speed ×1</button><button class="btn" id="room"></button></div>
+    </section>
+    <section class="card" id="nc" aria-label="Running nodes">
+      <table><thead><tr><th>Running node</th><th>Sends</th><th>Listens to</th></tr></thead><tbody id="nodes"></tbody></table>
+    </section></div>
+    <section id="work">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div id="tw"></div>
+      <form class="bar" id="form"><input id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type a command"><button class="btn go">Enter</button><button type="button" class="btn" id="tab">Tab</button><button type="button" class="btn" id="up" aria-label="Previous command">↑</button><button type="button" class="btn stop" id="cc">Ctrl+C</button></form>
+      <div id="ed">
+        <div class="eh"><b id="en"></b><button class="btn" id="ins">Insert starter code</button><button class="btn" id="ex">Close</button><button class="btn go" id="sv">Save and close</button></div>
+        <div id="code"><div class="in"><div id="gut" aria-hidden="true"></div><div class="stack"><pre id="hl" aria-hidden="true"></pre><textarea id="ta" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" wrap="off" aria-label="Code editor"></textarea></div></div></div>
+        <div id="em" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <details class="card"><summary>Using this on the real robot</summary>
+    <p>The package, nodes and commands work the same way. One thing is different: the robot in this simulator already understands <code>/cmd_vel</code> and reports <code>/pose</code>. The Studica driver does not do that by itself. It gives you motor, encoder and IMU topics, so you also need a node that turns <code>/cmd_vel</code> into motor speeds and works out <code>/pose</code>.</p>
+    <p>Also, always test with the wheels off the ground first.</p>
+  </details>
+  <details class="card"><summary>Start again</summary><p>This deletes your files and progress in this simulator.</p><button class="btn" id="wipe">Delete everything and restart</button></details>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
