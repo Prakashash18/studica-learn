@@ -1,7 +1,7 @@
 // One worker = one running ROS node. The student's Python runs here, in real (Micro)Python.
 import { loadMicroPython } from '../vendor/micropython.mjs';
 
-let out = [], exited = null, mp = null;
+let out = [], exited = null, mp = null, prog = null;
 const flush = type => { postMessage({ type, out, exited }); out = []; };
 const host = {
   publish: (topic, type, json) => out.push({ k: 'pub', topic, type, data: JSON.parse(json) }),
@@ -31,8 +31,9 @@ onmessage = async ({ data: m }) => {
     ]);
     mp = py; mp.registerJsModule('_host', host); mp.runPython(shim);
     if (m.type === 'setup') return mp.globals.get('_setup')(m.src, m.path);
-    postMessage({ type: 'loaded' });
-    mp.globals.get('_start')(spinToYield(m.src), m.path, m.module, m.func);
+    prog = m; postMessage({ type: 'loaded' });
+  } else if (m.type === 'go') {          // start on the simulator's clock, not at zero
+    mp.globals.get('_start')(spinToYield(prog.src), prog.path, prog.module, prog.func, m.t);
     flush('started');
   } else if (m.type === 'step') {
     mp.globals.get('_step')(m.t, JSON.stringify(m.inbox)); flush('stepped');

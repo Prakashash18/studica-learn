@@ -62,7 +62,7 @@ export function createRos(world, hooks) {
       };
       n.w.onmessage = ({ data: m }) => {
         if (n.dead) return; clearTimeout(tm);
-        if (m.type === 'loaded') return guard(4000, 'stuck');
+        if (m.type === 'loaded') { guard(4000, 'stuck'); return n.w.postMessage({ type: 'go', t: world.t }); }
         take(m);
         if (m.type === 'started' && !n.dead) { n.ready = true; hooks.change(); }
         if (m.type === 'stepped' && wait) { const f = wait; wait = null; f(); }

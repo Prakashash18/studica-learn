@@ -17,7 +17,8 @@ export function resolve(p, cwd = HOME) {
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export function get(abs) { let n = disk.root; if (abs === '/') return n; for (const s of abs.slice(1).split('/')) { if (!n || n.t !== 'd' || !has(n.c, s)) return null; n = n.c[s]; } return n; }
 export const split = abs => { const i = abs.lastIndexOf('/'); return [abs.slice(0, i) || '/', abs.slice(i + 1)]; };
-export function mkdirp(abs) { let n = disk.root; if (abs === '/') return; for (const s of abs.slice(1).split('/')) { if (!has(n.c, s)) n.c[s] = D(); n = n.c[s]; } }
+/** Returns false if a file is in the way. */
+export function mkdirp(abs) { let n = disk.root; if (abs === '/') return true; for (const s of abs.slice(1).split('/')) { if (!has(n.c, s)) n.c[s] = D(); n = n.c[s]; if (n.t !== 'd') return false; } return true; }
 export function write(abs, s) { const [d, name] = split(abs), dn = get(d); if (!dn || dn.t !== 'd' || (has(dn.c, name) && dn.c[name].t === 'd')) return false; dn.c[name] = F(s); return true; }
 export const isDir = a => { const n = get(a); return !!n && n.t === 'd'; }, isFile = a => { const n = get(a); return !!n && n.t === 'f'; };
 export const read = a => isFile(a) ? get(a).s : null;

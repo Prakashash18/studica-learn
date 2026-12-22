@@ -95,7 +95,7 @@ export function createShell({ ros, inst, print, emit, openEditor, onProc }) {
   C.cat = (t, a) => { if (!a.length) return fail(t, 'cat: which file?'); for (const p of a) { const n = get(resolve(p, t.cwd)); if (!n) return fail(t, `cat: ${p}: No such file or directory`); if (n.t === 'd') return fail(t, `cat: ${p}: Is a directory`); out(t, n.s.replace(/\n$/, '')); } };
   C.mkdir = (t, a) => {
     const deep = a.includes('-p'), args = a.filter(x => !x.startsWith('-')); if (!args.length) return fail(t, 'mkdir: missing operand');
-    for (const p of args) { const abs = resolve(p, t.cwd); if (get(abs)) { if (deep) continue; return fail(t, `mkdir: cannot create directory '${p}': File exists`); } if (!deep && !isDir(split(abs)[0])) return fail(t, `mkdir: cannot create directory '${p}': No such file or directory`); mkdirp(abs); }
+    for (const p of args) { const abs = resolve(p, t.cwd); if (get(abs)) { if (deep && isDir(abs)) continue; return fail(t, `mkdir: cannot create directory '${p}': File exists`); } if (!deep && !isDir(split(abs)[0])) return fail(t, `mkdir: cannot create directory '${p}': No such file or directory`); if (!mkdirp(abs)) return fail(t, `mkdir: cannot create directory '${p}': Not a directory`); }
   };
   C.touch = (t, a) => { for (const p of a) { const abs = resolve(p, t.cwd); if (!get(abs) && !write(abs, '')) return fail(t, `touch: cannot touch '${p}': No such file or directory`); } };
   C.rm = (t, a) => {
@@ -333,7 +333,9 @@ Keys: Tab finishes a word, up arrow repeats a command, Ctrl+C stops a program`);
       const [cmd, ...args] = toks; if (!cmd) continue;
       if (args.some(x => x === '|' || x === '>' || x === '&')) { out(t, '(simulator) | > and & are not supported here', 'e'); break; }
       if (!Object.prototype.hasOwnProperty.call(C, cmd)) { out(t, `${cmd}: command not found`, 'e'); tip(t, C[cmd.toLowerCase()] ? `Linux cares about capital letters: use <code>${esc(cmd.toLowerCase())}</code>.` : 'Check the spelling, or type <code>help</code>.'); break; }
-      const code = await C[cmd](t, args);
+      let code;
+      try { code = await C[cmd](t, args); }
+      catch (e) { console.error(e); out(t, '(simulator) Sorry, that command went wrong here. You can keep typing.', 'e'); if (t.proc) endProc(t); code = 1; }
       emit({ type: 'cmd', line: part.trim().replace(/\s+/g, ' '), code: code || 0 });
       if (code) break;
     }

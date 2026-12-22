@@ -272,7 +272,8 @@ def _advance(value=None, exc=None, trace=None):
         _exit(trace if (trace and e is exc) else _trace(e))
 
 
-def _start(src, path, module, func):
+def _start(src, path, module, func, t):
+    _S['t'] = t
     g = {'__name__': module, '__file__': path}
     try:
         exec(compile(src, path, 'exec'), g)
