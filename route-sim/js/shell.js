@@ -327,19 +327,20 @@ Keys: Tab finishes a word, up arrow repeats a command, Ctrl+C stops a program`);
     if (!line.trim()) return;
     if (t.hist[t.hist.length - 1] !== line) t.hist.push(line); t.hi = t.hist.length;
     t.busy = true;
-    for (const part of splitAnd(line)) {
-      const toks = tokenize(part.replace(/\$HOME/g, HOME));
-      if (!toks) { out(t, 'bash: a closing quote is missing', 'e'); break; }
-      const [cmd, ...args] = toks; if (!cmd) continue;
-      if (args.some(x => x === '|' || x === '>' || x === '&')) { out(t, '(simulator) | > and & are not supported here', 'e'); break; }
-      if (!Object.prototype.hasOwnProperty.call(C, cmd)) { out(t, `${cmd}: command not found`, 'e'); tip(t, C[cmd.toLowerCase()] ? `Linux cares about capital letters: use <code>${esc(cmd.toLowerCase())}</code>.` : 'Check the spelling, or type <code>help</code>.'); break; }
-      let code;
-      try { code = await C[cmd](t, args); }
-      catch (e) { console.error(e); out(t, '(simulator) Sorry, that command went wrong here. You can keep typing.', 'e'); if (t.proc) endProc(t); code = 1; }
-      emit({ type: 'cmd', line: part.trim().replace(/\s+/g, ' '), code: code || 0 });
-      if (code) break;
-    }
-    t.busy = false; onProc(t);
+    try {
+      for (const part of splitAnd(line)) {
+        const toks = tokenize(part.replace(/\$HOME/g, HOME));
+        if (!toks) { out(t, 'bash: a closing quote is missing', 'e'); break; }
+        const [cmd, ...args] = toks; if (!cmd) continue;
+        if (args.some(x => x === '|' || x === '>' || x === '&')) { out(t, '(simulator) | > and & are not supported here', 'e'); break; }
+        if (!Object.prototype.hasOwnProperty.call(C, cmd)) { out(t, `${cmd}: command not found`, 'e'); tip(t, C[cmd.toLowerCase()] ? `Linux cares about capital letters: use <code>${esc(cmd.toLowerCase())}</code>.` : 'Check the spelling, or type <code>help</code>.'); break; }
+        let code;
+        try { code = await C[cmd](t, args); }
+        catch (e) { console.error(e); out(t, '(simulator) Sorry, that command went wrong here. You can keep typing.', 'e'); if (t.proc) endProc(t); code = 1; }
+        emit({ type: 'cmd', line: part.trim().replace(/\s+/g, ' '), code: code || 0 });
+        if (code) break;
+      }
+    } finally { t.busy = false; onProc(t); }   // whatever goes wrong, the terminal stays usable
   }
   return { exec, complete, prompt, tip };
 }
