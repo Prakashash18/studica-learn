@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.5 Nunito,system-ui,sans-serif}
 button,input,select{font-family:inherit}
@@ -46,6 +47,11 @@ h1{font-size:1.2rem;margin:0;line-height:1.2}
 #side{display:contents}
 #mapc{grid-area:map}#nc{grid-area:nodes}
 canvas{display:block;width:100%;border-radius:8px;touch-action:manipulation;cursor:crosshair}
+#v3{position:relative;aspect-ratio:7/4;border-radius:8px;overflow:hidden;background:#10181f}
+#v3 canvas{position:absolute;inset:0;height:100%;touch-action:none}
+.vw{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.vw button[aria-pressed=true]{background:var(--accent2);border-color:var(--accent2);color:#04121f}
+#pt{margin-left:auto;font:700 .8rem var(--mono);color:var(--yellow);text-align:right}
 .stat{display:flex;justify-content:space-between;gap:10px;font:700 .8rem var(--mono);color:var(--muted);margin:8px 0;flex-wrap:wrap}
 .stat .crash{color:var(--bad)}
 table{width:100%;border-collapse:collapse;font-size:.88rem;margin:0}
@@ -94,6 +100,7 @@ details.card{margin-top:14px;font-size:.95rem}summary{font-weight:800;cursor:poi
 @media(max-width:899px){#tw{height:250px}.bar input{flex-basis:100%}#mapc .btn{flex:1;padding:0 6px;font-size:.78rem}.stat{margin:6px 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
+<script type="importmap">{"imports":{"three":"../sensors/vendor/three.module.min.js","three/addons/OrbitControls.js":"../sensors/vendor/OrbitControls.js"}}</script>
 </head>
 <body>
 <div class="wrap">
@@ -106,7 +113,9 @@ details.card{margin-top:14px;font-size:.95rem}summary{font-weight:800;cursor:poi
       <div id="help"></div>
     </section>
     <div id="side"><section class="card" id="mapc" aria-label="Robot map">
-      <canvas id="map" tabindex="-1" role="img" aria-label="Map of the room, seen from above"></canvas>
+      <div class="vw" role="group" aria-label="View"><button class="btn" data-v="3d">3D</button><button class="btn" data-v="map">Map</button><button class="btn" data-v="robot">Robot camera</button><span id="pt" role="status"></span></div>
+      <div id="v3"></div>
+      <canvas id="map" tabindex="-1" role="img" aria-label="Map of the court, seen from above"></canvas>
       <div class="stat"><span id="pose"></span><span id="state"></span></div>
       <div class="row"><button class="btn" id="home">Robot to start</button><button class="btn" id="fast" aria-pressed="false">Speed ×1</button><button class="btn" id="room"></button></div>
     </section>
@@ -127,6 +136,9 @@ details.card{margin-top:14px;font-size:.95rem}summary{font-weight:800;cursor:poi
   <details class="card"><summary>Using this on the real robot</summary>
     <p>The package, nodes and commands work the same way. One thing is different: the robot in this simulator already understands <code>/cmd_vel</code> and reports <code>/pose</code>. The Studica driver does not do that by itself. It gives you motor, encoder and IMU topics, so you also need a node that turns <code>/cmd_vel</code> into motor speeds and works out <code>/pose</code>.</p>
     <p>Also, always test with the wheels off the ground first.</p>
+  </details>
+  <details class="card"><summary>About the court</summary>
+    <p>The sizes follow the hospital court in Studica's <a href="https://www.studica.co/Images/uploaded/WSA2022_TP23_EN.pdf" style="color:var(--accent2)">WorldSkills Asia 2022 mobile robotics test project</a>: a 4 m × 2 m court, 19 mm panels, spaces 60 cm wide or more, a 65 cm cleaning pad, a 65 cm dispensary shelf, black floor tape, and red and green stands in the rooms. The 40 cm wall height is from the <a href="https://studica.co/images/uploaded/WSA2023_TP23_pre_en.pdf" style="color:var(--accent2)">2023 project</a>. The position of each room is a simpler layout made for these lessons, not a copy of the competition court.</p>
   </details>
   <details class="card"><summary>Start again</summary><p>This deletes your files and progress in this simulator.</p><button class="btn" id="wipe">Delete everything and restart</button></details>
 </div>

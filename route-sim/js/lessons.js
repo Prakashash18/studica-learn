@@ -83,16 +83,16 @@ class GoToGoal(Node):
             cmd.angular.z = 2.0 * turn
         self.pub.publish(cmd)
 ${MAIN('GoToGoal')}` },
-  route_planner: { fill: ['(0.5, 2.5)', '1'], src: `import math
+  route_planner: { fill: ['(0.35, 1.65)', '1'], src: `import math
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Point, Pose2D
 
 ROUTE = [
-    (3.5, 0.5),      # A
-    (3.5, 2.5),      # B
+    (3.65, 0.35),    # A
+    (3.65, 1.65),    # B
     ____,            # C: read x and y from the map
-    (0.5, 0.5),      # home
+    (0.35, 0.35),    # home
 ]
 
 
@@ -119,15 +119,18 @@ ${MAIN('RoutePlanner')}` },
 };
 export const starter = n => CODE[n].src;
 export const finished = n => { let i = 0; return CODE[n].src.replace(/____/g, () => CODE[n].fill[i++]); };
-const STORE_ROUTE = `ROUTE = [
-    (0.5, 2.4),      # up, to clear the first shelf
-    (2.0, 2.4),      # across the top
-    (2.0, 0.5),      # PICK UP
-    (3.5, 0.5),      # under the second shelf
-    (3.5, 2.5),      # DROP OFF
+const HOSPITAL_ROUTE = `ROUTE = [
+    (0.35, 1.6),     # DISPENSARY: pick up the medicine
+    (0.35, 1.0),     # back to the corridor
+    (1.65, 1.0),     # along the corridor
+    (1.65, 1.65),    # up, to get around the wall
+    (2.35, 1.65),    # across
+    (2.35, 1.0),     # back down to the corridor
+    (3.0, 1.0),      # stop below ROOM 4
+    (3.0, 1.65),     # ROOM 4: deliver
 ]
 `;
-export const storePlanner = () => finished('route_planner').replace(/ROUTE = \[[\s\S]*?\n\]\n/, STORE_ROUTE);
+export const hospitalPlanner = () => finished('route_planner').replace(/ROUTE = \[[\s\S]*?\n\]\n/, HOSPITAL_ROUTE);
 
 /* ---------- checks ---------- */
 export const file = n => `${PY}/${n}.py`;
@@ -160,7 +163,7 @@ const stopIt = (n, txt) => ({ txt, hint: 'Tap the red <b>Ctrl+C</b> key above th
 const at = (w, x, y) => Math.hypot(w.x - x, w.y - y) < 0.2;
 
 export const LESSONS = [
-  { name: 'Make a package', map: 'room', steps: [
+  { name: 'Make a package', map: 'practice', steps: [
     { txt: 'A <b>package</b> is a folder that holds your robot programs. Go to the folder where packages live.', hint: '<code>cd</code> means "change directory" (go to a folder).', cmd: 'cd ~/studica_ws/src', ok: (ev, S) => S.tab.cwd === WS + '/src' },
     { txt: 'Create a Python package called <code>route_nav</code>, with one program in it called <code>drive</code>.', hint: 'The pattern is: ros2 pkg create --build-type ament_python --node-name PROGRAM PACKAGE', cmd: 'ros2 pkg create --build-type ament_python --node-name drive route_nav', ok: () => isFile(PKG + '/package.xml') && isFile(PKG + '/setup.py') && registered('drive') && isDir(PY) },
     { txt: 'Go back to the workspace folder. You will stay here from now on.', hint: 'The workspace is <code>~/studica_ws</code>, one folder above <code>src</code>.', cmd: 'cd ~/studica_ws', ok: (ev, S) => S.tab.cwd === WS },
@@ -168,14 +171,14 @@ export const LESSONS = [
     { txt: 'Tell this terminal about the package you just built.', hint: '<code>source</code> reads a file into this terminal.', cmd: 'source install/setup.bash', ok: (ev, S) => S.tab.pkgs.includes('route_nav') },
     { txt: 'Run your program. It should say hello.', hint: 'The pattern is: ros2 run PACKAGE PROGRAM', cmd: 'ros2 run route_nav drive', ok: ev => ev.type === 'exit' && ev.name === 'drive' && !ev.err },
   ] },
-  { name: 'Make the robot move', map: 'room', needs: 1, steps: [
+  { name: 'Make the robot move', map: 'practice', needs: 1, steps: [
     { txt: 'Programs talk by sending messages on <b>topics</b>. See which topics this robot has.', hint: 'ros2 topic …', cmd: 'ros2 topic list', ok: ev => ev.type === 'cmd' && /^ros2\s+topic\s+list/.test(ev.line) },
     edit('drive', 'The robot listens for speeds on <code>/cmd_vel</code>. Open <code>drive.py</code>, tap <b>Insert starter code</b>, and replace <code>____</code> with a forward speed. Then save.', 'Try <code>0.3</code>, which is 30 cm every second. It must have a decimal point.'),
     build('drive', 'You changed the code, so build again.'),
     { reset: true, txt: 'Run it and watch the map.', hint: 'Same command as in lesson 1.', cmd: 'ros2 run route_nav drive', ok: (ev, S) => S.running('drive') && S.world.dist > 0.6 },
     stopIt('drive', 'It never stops by itself! Press <b>Ctrl+C</b> to stop your program.'),
   ] },
-  { name: 'Stop at the right place', map: 'room', needs: 2, steps: [
+  { name: 'Stop at the right place', map: 'practice', needs: 2, steps: [
     { txt: 'The robot reports where it is on <code>/pose</code>. Look at the messages.', hint: '<code>echo</code> prints every message on a topic.', cmd: 'ros2 topic echo /pose', ok: ev => ev.type === 'echo' && ev.topic === '/pose' },
     { txt: '<code>x</code> and <code>y</code> are metres on the map. <code>theta</code> is the direction it faces. Press <b>Ctrl+C</b> to stop.', hint: 'Tap the red Ctrl+C key.', ok: (ev, S) => !S.tab.proc },
     edit('stop_at', 'Make a new program that <b>listens</b> and then <b>acts</b>. Open <code>stop_at.py</code>, insert the starter code, and fill the 2 blanks so the robot stops at <b>x = 2.0</b>.', 'First blank: how far to go, <code>2.0</code>. Second blank: the speed when it is there, <code>0.0</code>.'),
@@ -184,18 +187,18 @@ export const LESSONS = [
     { reset: true, txt: 'Run <code>stop_at</code>. Does it stop at x = 2.0?', hint: 'ros2 run PACKAGE PROGRAM. If it went too far, press "Robot to start" under the map and try again.', cmd: 'ros2 run route_nav stop_at', ok: (ev, S) => S.running('stop_at') && S.world.still && !S.world.crashed && Math.abs(S.world.x - 2) < 0.15 },
     stopIt('stop_at', 'Stopped by its own code. Now press <b>Ctrl+C</b> to end the program.'),
   ] },
-  { name: 'Drive to any point', map: 'room', needs: 3, steps: [
+  { name: 'Drive to any point', map: 'practice', needs: 3, steps: [
     edit('go_to_goal', 'This program waits for a point on <code>/goal</code>, turns to face it, drives there and stops. Open <code>go_to_goal.py</code>, insert the starter code, and fill the 3 blanks.', 'In order: <code>msg</code>, then <code>0.1</code> (stop within 10 cm), then <code>0.4</code> (forward speed).'),
     register('go_to_goal', 'stop_at'),
     build('go_to_goal'),
     { reset: true, txt: 'Run it. Nothing moves yet, because nobody has sent a goal.', hint: 'ros2 run PACKAGE PROGRAM', cmd: 'ros2 run route_nav go_to_goal', ok: (ev, S) => S.running('go_to_goal') },
     { txt: 'Leave it running and open a <b>second terminal</b> with <b>+</b>.', hint: 'The + is next to the Terminal 1 tab.', ok: (ev, S) => S.running('go_to_goal') && !S.tab.proc },
-    { txt: 'Send the robot to station <b>A</b>, at x = 3.5, y = 0.5.', hint: 'Keep the quotes, and the space after each colon.', cmd: 'ros2 topic pub --once /goal geometry_msgs/msg/Point "{x: 3.5, y: 0.5}"', ok: (ev, S) => S.world.still && at(S.world, 3.5, 0.5) },
-    { txt: 'Now send it to station <b>B</b>. Tap the map to read its x and y.', hint: 'Press the up arrow to get your last command back, then change the numbers. B is at x = 3.5, y = 2.5.', cmd: 'ros2 topic pub --once /goal geometry_msgs/msg/Point "{x: 3.5, y: 2.5}"', ok: (ev, S) => S.world.still && at(S.world, 3.5, 2.5) },
+    { txt: 'Send the robot to station <b>A</b>, at x = 3.65, y = 0.35.', hint: 'Keep the quotes, and the space after each colon.', cmd: 'ros2 topic pub --once /goal geometry_msgs/msg/Point "{x: 3.65, y: 0.35}"', ok: (ev, S) => S.world.still && at(S.world, 3.65, 0.35) },
+    { txt: 'Now send it to station <b>B</b>. Tap the map to read its x and y.', hint: 'Press the up arrow to get your last command back, then change the numbers. B is at x = 3.65, y = 1.65.', cmd: 'ros2 topic pub --once /goal geometry_msgs/msg/Point "{x: 3.65, y: 1.65}"', ok: (ev, S) => S.world.still && at(S.world, 3.65, 1.65) },
     stopIt('go_to_goal', 'Go back to the first terminal and stop <code>go_to_goal</code> with <b>Ctrl+C</b>.'),
   ] },
-  { name: 'Follow a route', map: 'room', needs: 4, steps: [
-    edit('route_planner', 'A second program will send the goals for you, one after another. Open <code>route_planner.py</code>, insert the starter code, and fill the 2 blanks.', 'C is <code>(0.5, 2.5)</code>, with the brackets. To go to the next stop, add <code>1</code>.'),
+  { name: 'Follow a route', map: 'practice', needs: 4, steps: [
+    edit('route_planner', 'A second program will send the goals for you, one after another. Open <code>route_planner.py</code>, insert the starter code, and fill the 2 blanks.', 'C is <code>(0.35, 1.65)</code>, with the brackets. To go to the next stop, add <code>1</code>.'),
     register('route_planner', 'go_to_goal'),
     build('route_planner'),
     { reset: true, txt: 'In one terminal, run <code>go_to_goal</code>. This is the driver.', hint: 'You need two terminals: one for each program.', cmd: 'ros2 run route_nav go_to_goal', ok: (ev, S) => S.running('go_to_goal') },
@@ -203,10 +206,10 @@ export const LESSONS = [
     { txt: 'Two programs working together! See which nodes are running. Use a free terminal, or open another with <b>+</b>.', hint: 'ros2 node …', cmd: 'ros2 node list', ok: ev => ev.type === 'cmd' && /^ros2\s+node\s+list/.test(ev.line) },
     { txt: 'Stop both programs with <b>Ctrl+C</b>, one in each terminal.', hint: 'A yellow dot on a tab means something is still running there.', ok: (ev, S) => !S.running('go_to_goal') && !S.running('route_planner') },
   ] },
-  { name: 'Plan your own route', map: 'store', needs: 5, challenge: true, steps: [
-    { txt: '<b>Challenge.</b> New room! Go to <b>PICK UP</b>, then <b>DROP OFF</b>, without hitting a shelf. Change only the <code>ROUTE</code> list in <code>route_planner.py</code>. Tap the map to read points.', hint: 'The robot drives in straight lines. Add extra points to get around the shelves: first go up, then across.', cmd: 'nano src/route_nav/route_nav/route_planner.py', edit: file('route_planner'), answer: storePlanner, ok: ev => ev.type === 'save' && ev.path === file('route_planner') && ev.changed && codeReady('route_planner'), why: () => null },
+  { name: 'Plan your own route', map: 'hospital', needs: 5, challenge: true, steps: [
+    { txt: '<b>Challenge: hospital delivery.</b> Pick up medicine at the <b>DISPENSARY</b>, then deliver it to <b>ROOM 4</b> without touching a wall. Change only the <code>ROUTE</code> list in <code>route_planner.py</code>. Tap the floor to read points.', hint: 'The robot drives in straight lines. Add a point at every corner. The corridor is blocked in the middle, so go around that wall through the space above it. The black tape shows a safe way.', cmd: 'nano src/route_nav/route_nav/route_planner.py', edit: file('route_planner'), answer: hospitalPlanner, ok: ev => ev.type === 'save' && ev.path === file('route_planner') && ev.changed && codeReady('route_planner'), why: () => null },
     { ...build('route_planner', 'Build it.') },
-    { reset: true, txt: 'Run both programs, one in each terminal. If it crashes, press <b>Robot to start</b>, change <code>ROUTE</code>, build, and run again.', hint: 'Stop route_planner with Ctrl+C before you edit. Start <code>go_to_goal</code> first, then <code>route_planner</code>. Keep points at least 0.3 m from shelves and walls.', cmd: 'ros2 run route_nav route_planner', ok: (ev, S) => S.running('route_planner') && S.running('go_to_goal') && !S.world.crashed && S.world.still && S.visited('PICK UP', 'DROP OFF') && at(S.world, 3.5, 2.5) },
+    { reset: true, txt: 'Run both programs, one in each terminal. If it crashes, press <b>Robot to start</b>, change <code>ROUTE</code>, build, and run again.', hint: 'Stop route_planner with Ctrl+C before you edit. Start <code>go_to_goal</code> first, then <code>route_planner</code>. Keep points in the middle of each space, about 0.3 m from the walls.', cmd: 'ros2 run route_nav route_planner', ok: (ev, S) => S.running('route_planner') && S.running('go_to_goal') && !S.world.crashed && S.world.still && S.visited('DISPENSARY', 'ROOM 4') && at(S.world, 3, 1.65) },
   ] },
 ];
 const ORDER = ['drive', 'stop_at', 'go_to_goal', 'route_planner'];
