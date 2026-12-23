@@ -1,10 +1,10 @@
 import { WS, PKG, disk, fresh, read, write, short, isFile, isDir } from './files.js';
-import { createWorld, createMap, MAPS } from './world.js';
+import { createWorld, createMap, snapPoint, MAPS } from './world.js';
 import { createRos } from './ros.js';
 import { createShell, esc } from './shell.js';
 import { LESSONS, CODE, starter, finished, file, blanks, prepare } from './lessons.js';
 
-const $ = id => document.getElementById(id), KEY = 'route_sim_v1';
+const $ = id => document.getElementById(id), KEY = 'route_sim_v2';
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* private mode */ }
 if (!saved || !saved.root) saved = { root: fresh(), inst: {}, li: 0, si: 0, done: [] };
 disk.root = saved.root;
@@ -13,7 +13,17 @@ li = Math.min(li, LESSONS.length - 1);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ root: disk.root, inst, li, si, done: [...done] })); } catch (e) { /* full or private */ } };
 
 /* ---------- robot and map ---------- */
-const world = createWorld(), map = createMap($('map'), world);
+const world = createWorld(), map = createMap($('map'), world, showPoint);
+let view3 = null, view = 'map';
+function showPoint(p) { $('pt').textContent = p ? `x ${p.x.toFixed(2)}  y ${p.y.toFixed(2)}` : ''; map.setTap(p); if (view3) view3.setTap(p); }
+function setView(v) {
+  view = view3 ? v : 'map'; $('v3').hidden = view === 'map'; $('map').hidden = view !== 'map';
+  document.querySelectorAll('[data-v]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === view); b.hidden = !view3; });
+  if (view3) view3.setMode(view); map.fit();
+}
+document.querySelector('.vw').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); };
+import('./court3d.js').then(m => { view3 = m.createCourt3d($('v3'), world, p => showPoint(p && snapPoint(p.x, p.y))); setView('3d'); })
+  .catch(e => { console.warn('3D view is not available, using the map.', e); setView('map'); });
 let frames = 0, wasCrashed = false;
 const ros = createRos(world, { change: showNodes, frame });
 function frame() {
@@ -30,8 +40,8 @@ const chips = l => [...new Set(l.map(q => q[0]))].map(t => `<span class="tp" sty
 function showNodes() { $('nodes').innerHTML = ros.all().map(n => `<tr><td>${esc(n.name)}</td><td>${chips(n.pubs)}</td><td>${chips(n.subs)}</td></tr>`).join(''); }
 $('home').onclick = () => { world.reset(); map.draw(); };
 $('fast').onclick = () => { ros.speed = ros.speed === 1 ? 3 : 1; $('fast').textContent = 'Speed ×' + ros.speed; $('fast').setAttribute('aria-pressed', ros.speed > 1); };
-function setRoom(id) { world.setMap(id); map.clearTap(); map.draw(); $('room').textContent = MAPS[id].name; $('room').setAttribute('aria-label', 'Change room. Now: ' + MAPS[id].name); }
-$('room').onclick = () => setRoom(world.mapId === 'room' ? 'store' : 'room');
+function setRoom(id) { world.setMap(id); showPoint(null); if (view3) view3.rebuild(); map.draw(); $('room').textContent = MAPS[id].name; $('room').setAttribute('aria-label', 'Change court. Now: ' + MAPS[id].name); }
+$('room').onclick = () => setRoom(world.mapId === 'practice' ? 'hospital' : 'practice');
 
 /* ---------- terminals ---------- */
 const tabs = []; let on = 0; const tab = () => tabs[on];
@@ -112,7 +122,7 @@ function showLesson() {
   $('less').innerHTML = LESSONS.map((l, i) => `<button data-l="${i}" class="${done.has(i) ? 'ok' : ''} ${i === li ? 'now' : ''}" title="${l.name}" aria-label="Lesson ${i + 1}: ${l.name}${done.has(i) ? ', done' : ''}" ${i === li ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('');
   $('lt').textContent = `${li + 1}. ${L.name}`; $('ls').textContent = s ? `Step ${si + 1} of ${L.steps.length}` : 'Done'; $('help').innerHTML = '';
   $('hint').hidden = !s; $('show').hidden = !s || !s.cmd; $('next').hidden = !!s || li === LESSONS.length - 1;
-  $('txt').innerHTML = s ? s.txt : li < LESSONS.length - 1 ? 'Well done! That lesson is finished.' : '<b>You did it.</b> You made a package with two nodes that drive a robot along your own route. Try a new route, or switch the room and see if it still works.';
+  $('txt').innerHTML = s ? s.txt : li < LESSONS.length - 1 ? 'Well done! That lesson is finished.' : '<b>You did it.</b> You made a package with two nodes that drive a robot along your own route. Try a new route, or switch the court and see if it still works.';
 }
 function openLesson(i) {
   if (path) closeEditor();

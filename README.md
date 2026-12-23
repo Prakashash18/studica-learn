@@ -28,7 +28,7 @@ This is a pretend VMX where students type the real commands and get realistic ou
 ## 🗺️ Route navigation simulator
 **https://prakashash18.github.io/studica-learn/route-sim/**
 
-Students create a ROS 2 package, write small Python nodes and watch a simulated robot drive a route on a map. Their Python really runs, in the browser, so any working program is accepted and mistakes give real error messages.
+Students create a ROS 2 package, write small Python nodes and watch a simulated robot drive a route around a WorldSkills-style hospital court in 3D. Their Python really runs, in the browser, so any working program is accepted and mistakes give real error messages.
 
 | Lesson | They make | New idea |
 |---|---|---|
@@ -37,12 +37,16 @@ Students create a ROS 2 package, write small Python nodes and watch a simulated 
 | 3. Stop at the right place | `stop_at.py` | subscribe to `/pose`, `setup.py` |
 | 4. Drive to any point | `go_to_goal.py` | a node that waits for `/goal` |
 | 5. Follow a route | `route_planner.py` | two nodes working together |
-| 6. Plan your own route | their own `ROUTE` | challenge room with shelves |
+| 6. Plan your own route | their own `ROUTE` | challenge: deliver medicine in the hospital court |
 
 - Only a few commands: `cd`, `ls`, `nano`, `ros2 pkg create`, `colcon build`, `source`, `ros2 run`, `ros2 topic`, `ros2 node`
 - Starter code has `____` blanks to fill. Every step has a hint, and command and code steps also have a "Show me" button
 - A class can start at any lesson: the files from earlier lessons are added automatically
 - Differences from the real robot: the simulated robot already has `/cmd_vel` and `/pose`, which the Studica driver does not provide by itself. `time.sleep()`, launch files and custom messages are not supported
+
+**The court.** Sizes come from Studica's published test projects: a 4 m x 2 m court, 19 mm panels, spaces of 600 mm or more, a 650 mm cleaning pad, a 650 mm dispensary shelf and black tape ([WorldSkills Asia 2022](https://www.studica.co/Images/uploaded/WSA2022_TP23_EN.pdf)), and 400 mm walls ([2023](https://studica.co/images/uploaded/WSA2023_TP23_pre_en.pdf)). The room positions are our own simpler layout. Edit `MAPS` in `route-sim/js/world.js` to change them.
+
+There are three views: 3D, a flat map, and the robot's camera. Without WebGL the page uses the flat map. The 3D view reuses the Sensor Lab's three.js files.
 
 Files: `route-sim/js/` (`lessons.js` holds the steps and starter code, `rclpy_shim.py` is the stand-in for `rclpy`), `route-sim/vendor/` (MicroPython for WebAssembly, MIT). It needs to be served over http.
 

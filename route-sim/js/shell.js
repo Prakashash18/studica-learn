@@ -29,7 +29,7 @@ export function parseFlow(s) {
       i++; const o = {};
       for (;;) {
         ws(); if (s[i] === '}') { i++; return o; }
-        const m = /^["']?([A-Za-z_]\w*)["']?\s*:/.exec(s.slice(i)); if (!m) throw 'Expected something like {x: 3.5, y: 0.5}';
+        const m = /^["']?([A-Za-z_]\w*)["']?\s*:/.exec(s.slice(i)); if (!m) throw 'Expected something like {x: 3.65, y: 0.35}';
         i += m[0].length; if (s[i] !== ' ') throw `Put a space after "${m[1]}:"`;
         o[m[1]] = val(); ws();
         if (s[i] === ',') i++; else if (s[i] !== '}') throw 'A comma or a closing } is missing';
@@ -41,7 +41,7 @@ export function parseFlow(s) {
     if (v === 'true' || v === 'false') return v === 'true';
     return v !== '' && !isNaN(v) ? +v : v;
   }
-  const v = val(); ws(); if (i < s.length || typeof v !== 'object') throw 'Expected something like {x: 3.5, y: 0.5}'; return v;
+  const v = val(); ws(); if (i < s.length || typeof v !== 'object') throw 'Expected something like {x: 3.65, y: 0.35}'; return v;
 }
 function fill(def, given, path = '') {
   const o = JSON.parse(JSON.stringify(def));
@@ -287,7 +287,7 @@ Keys: Tab finishes a word, up arrow repeats a command, Ctrl+C stops a program`);
       if (!name || !type) return fail(t, 'usage: ros2 topic pub --once TOPIC TYPE "{x: 1.0}"');
       if (!name.startsWith('/')) { fail(t, `(simulator) topic names start with /`); tip(t, `Did you mean <code>/${esc(name)}</code>?`); return 1; }
       if (!TYPES[type]) { fail(t, `The passed message type is invalid: ${type}`); tip(t, 'For a goal, use <code>geometry_msgs/msg/Point</code>.'); return 1; }
-      if (extra.length) { fail(t, `ros2: error: unrecognized arguments: ${extra.join(' ')}`); tip(t, 'Put <b>"quotes"</b> around the whole message: <code>"{x: 3.5, y: 0.5}"</code>'); return 1; }
+      if (extra.length) { fail(t, `ros2: error: unrecognized arguments: ${extra.join(' ')}`); tip(t, 'Put <b>"quotes"</b> around the whole message: <code>"{x: 3.65, y: 0.35}"</code>'); return 1; }
       const q = find(name); if (q && q[1] !== type) { fail(t, `Topic ${name} uses ${q[1]}, not ${type}`); return 1; }
       let data; try { data = fill(TYPES[type], body ? parseFlow(body) : {}); } catch (e) { fail(t, `Could not read the message: ${typeof e === 'string' ? e : 'check the brackets'}`); return 1; }
       let n = 0, next = 0; const send = () => { ros.publish(name, type, data); out(t, `publishing #${++n}: ${pyRepr(type, data)}`); };
