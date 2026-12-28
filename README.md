@@ -80,6 +80,13 @@ Topic names are filled in from "My robot's names" on the page. Level 3 assumes t
 
 11 steps to create a ROS 2 package that drives to a wall, stops, turns and drives again. Each project keeps its own `config/driver.yaml` (hardware, passed to the driver with `params_file:=`) and `config/wander.yaml` (tuning, passed to the node with `--params-file`). A "Your robot" form updates every file and command to match the student's labels, ports and settings; Copy buttons and step checkboxes are saved on the device.
 
+## 📡 VMX Wi-Fi modes
+**https://prakashash18.github.io/studica-learn/wifi-modes/**
+
+Access point (AP) mode against infrastructure mode (Studica calls it Client mode), for the Ubuntu VMX image: a picture that switches between the two, a comparison table, 10 steps with expected output, a fix list and 5 quick questions. A "Your network names" form fills in the team number, Wi-Fi name and address in every command. The Wi-Fi password typed there is never saved.
+
+The mode switch is done over Ethernet (`172.22.11.2`), so students can't lock themselves out. Defaults, addresses, `toggleNetMode` and `setupHotspot` come from [Studica's networking page](https://learn.studica.com/docs/ws/vmx/networking). The `nmcli` and `iw` commands are standard Ubuntu.
+
 ## 📝 Quick quiz
 **https://prakashash18.github.io/studica-learn/quiz/**
 
