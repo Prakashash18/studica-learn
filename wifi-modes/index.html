@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>VMX Wi-Fi: access point mode vs infrastructure mode</title>
+<meta name="description" content="Step by step: what access point (AP) mode and infrastructure mode mean on the Studica VMX, how to tell which one you are in, and how to switch safely.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3a;--line:#2b3d4f;--text:#e8eef4;--muted:#93a4b5;--accent:#3ddc97;--accent2:#4fb3ff;--warn:#ffb547;--bad:#ff6b6b;--yellow:#ffe066;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Nunito,system-ui,sans-serif;font-size:17px;line-height:1.5}
+button,input{font-family:inherit}
+code{font-family:var(--mono);background:var(--panel2);color:var(--yellow);padding:1px 6px;border-radius:6px;font-size:.86em;overflow-wrap:anywhere}
+a{color:var(--accent2)}
+.wrap{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 48px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.top a{color:var(--muted);text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap}
+.top .sp{flex:1}
+h1{font-size:1.55rem;line-height:1.2;margin:6px 0 8px}
+h1 span{color:var(--accent)}
+h2{font-size:1.15rem;margin:0 0 6px}
+h2.part{font-size:1.25rem;margin:30px 0 4px}
+p{margin:6px 0}
+.lead{color:#c9d6e2}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin:12px 0;padding:14px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 14px;font-weight:800;font-size:.85rem;cursor:pointer}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.tip{background:rgba(255,181,71,.1);border:1px solid var(--warn);border-radius:12px;padding:9px 12px;margin:10px 0;font-size:.92rem}
+.good{background:rgba(61,220,151,.08);border-color:var(--accent)}
+
+/* mode picture */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg .btn{min-height:46px}
+.seg .btn[aria-pressed=true]{background:rgba(61,220,151,.16);border-color:var(--accent);color:var(--accent)}
+#pic{display:block;width:100%;max-width:540px;height:auto;margin:12px auto 4px}
+#pic text{font-family:Nunito,system-ui,sans-serif;font-weight:800;fill:var(--text);font-size:17px;text-anchor:middle}
+#pic .ip{font-family:var(--mono);font-size:14px;fill:var(--yellow);font-weight:400}
+#pic .sub{font-size:14.5px;fill:var(--muted);font-weight:700}
+#pic .box{fill:var(--panel2);stroke:var(--line);stroke-width:2}
+#pic .hot{stroke:var(--accent)}
+#pic .link{stroke:var(--accent);stroke-width:3;stroke-dasharray:7 7;fill:none;animation:flow 1s linear infinite}
+#pic .off{stroke:var(--bad);stroke-width:3;stroke-dasharray:3 8;fill:none}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.say{font-size:.95rem;margin:4px 0 0;min-height:4.5em}
+
+/* tables */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+td,th{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+tr:first-child th{border-top:0;color:var(--text)}
+th{color:var(--muted);font-size:.82rem}
+table code{font-size:.8em}
+
+/* form */
+.robot summary{cursor:pointer;font-weight:800;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.robot summary::-webkit-details-marker{display:none}
+.robot summary::after{content:"▾";color:var(--muted)}
+.robot[open] summary::after{content:"▴"}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.grid label{font-size:.8rem;color:var(--muted);font-weight:700}
+.grid input{display:block;width:100%;margin-top:3px;min-height:40px;background:#05090d;border:1px solid var(--line);border-radius:9px;color:var(--text);font:16px var(--mono);padding:0 10px}
+.err{color:var(--bad);font-size:.85rem;font-weight:700;margin:8px 0 0}
+.err:empty{display:none}
+
+/* steps */
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;display:flex;align-items:center;gap:10px;font:700 .8rem var(--mono);color:var(--muted)}
+.prog .bar{flex:1;height:6px;background:var(--panel2);border-radius:9px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.step{padding:0;overflow:hidden}
+.step .sh{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.step .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font:700 .85rem var(--mono);color:var(--muted)}
+.step.done .n{background:var(--accent);color:#06241a}
+.step h2{flex:1;margin:0;font-size:1.05rem;line-height:1.25}
+.step .sh label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;color:var(--muted);cursor:pointer;min-height:36px}
+.step .sh input{width:20px;height:20px;accent-color:var(--accent)}
+.bd{padding:0 14px 14px}
+.cmd{background:#05090d;border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}
+.cmd .lbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line);font-size:.8rem;font-weight:700;color:var(--muted)}
+.cmd .lbl .btn{min-height:32px;font-size:.78rem;padding:0 10px}
+.cmd pre{margin:0;padding:10px 12px;font:13.5px/1.6 var(--mono);color:var(--accent);white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd.out pre{color:#cfe3f3}
+.see{font-size:.92rem;margin-top:8px}
+.see b:first-child{color:var(--accent)}
+.fix{font-size:.92rem;margin-top:6px;color:#f3d9b0}
+.fix b:first-child{color:var(--warn)}
+details.prob summary{cursor:pointer;font-weight:800;min-height:32px}
+
+/* quiz */
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-of-type{border-top:0}
+.q .seg{margin-top:8px}
+.q .btn.right{background:rgba(61,220,151,.16);border-color:var(--accent);color:var(--accent)}
+.q .btn.wrong{background:rgba(255,107,107,.14);border-color:var(--bad);color:var(--bad)}
+.q .why{font-size:.92rem;margin-top:8px}
+.src{font-size:.88rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top"><a href="../index.html">← Course</a><span class="sp"></span><a href="../simulator.html">🧪 Terminal practice</a><a href="../build/">🧭 Build guide</a></div>
+<h1>VMX Wi-Fi: <span>access point mode</span> or <span>infrastructure mode</span>?</h1>
+<p class="lead">You control the robot by logging in to its VMX over a network. The VMX's Wi-Fi can work in two ways. Pick the wrong one and your laptop can't find the robot.</p>
+
+<div class="card">
+  <h2>See the difference</h2>
+  <div class="seg" id="modes">
+    <button class="btn" data-mode="ap" aria-pressed="true">Access point (AP)</button>
+    <button class="btn" data-mode="infra" aria-pressed="false">Infrastructure</button>
+  </div>
+  <svg id="pic" viewBox="0 0 440 280" role="img" aria-labelledby="say"></svg>
+  <p class="say" id="say" aria-live="polite"></p>
+</div>
+
+<div class="card">
+  <h2>Side by side</h2>
+  <div class="tw"><table id="cmp"></table></div>
+  <div class="tip good"><b>Which should I use?</b> Use <b>AP mode</b> for normal robot work. Studica recommends it, and it needs no router. Switch to infrastructure mode when the VMX needs the internet, for example to install a package, then switch back.</div>
+  <p style="font-size:.92rem">Studica's documentation says <b>Client mode</b>. That is the same thing as infrastructure mode.</p>
+</div>
+
+<details class="card robot" id="robot">
+  <summary>⚙️ Your network names</summary>
+  <p style="font-size:.9rem;color:var(--muted)">Change these to match your robot and your Wi-Fi. Every command below updates. <b>RoboLab</b> and its password are made-up examples.</p>
+  <div class="grid" id="form"></div>
+  <p class="err" id="err" role="alert"></p>
+  <p style="font-size:.85rem;color:var(--muted);margin-top:10px">Saved on this device, except the Wi-Fi password.</p>
+  <p style="margin-top:12px"><button class="btn" id="reset">Reset to defaults</button></p>
+</details>
+
+<div class="prog"><span id="pTxt"></span><span class="bar"><i id="pBar"></i></span></div>
+<div id="steps"></div>
+
+<h2 class="part">🛠️ When it doesn't work</h2>
+<div id="probs"></div>
+
+<h2 class="part">📝 Check yourself</h2>
+<div class="card" id="quiz"></div>
+
+<div class="card src">
+  <h2 style="color:var(--text)">Where this comes from</h2>
+  <p>From Studica's <a href="https://learn.studica.com/docs/ws/vmx/networking">VMX networking page</a>: the default Wi-Fi name and password, the addresses, <code>toggleNetMode</code>, <code>setupHotspot</code>, and the advice on when to use each mode.</p>
+  <p>Standard Ubuntu commands, not from that page: <code>ssh</code>, <code>nmcli</code>, <code>iw</code>, <code>hostname -I</code>, <code>ping</code>.</p>
+  <p>These steps are for the <b>Ubuntu</b> VMX image. The older Raspbian image uses <code>setupWifiAP.sh</code> and <code>setupWifiClient.sh</code> instead of <code>toggleNetMode</code>.</p>
+</div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Quote a value for the terminal only when it needs it, so simple names stay easy to read. */
+const sh = s => /^[A-Za-z0-9_.-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+
+const ETH = '172.22.11.2';
+const DEF = { team: '1234', ssid: 'RoboLab', psk: 'robotics123', ip: '192.168.1.57' };
+const FIELDS = [
+  ['team', 'Robot team number (4 digits)', v => /^\d{4}$/.test(v), 'The team number needs exactly 4 digits.'],
+  ['ssid', 'Your Wi-Fi name', v => v.length > 0 && v.length <= 32, 'The Wi-Fi name needs 1 to 32 characters.'],
+  ['psk', 'Your Wi-Fi password', v => v.length >= 8 && v.length <= 63, 'The Wi-Fi password needs 8 to 63 characters.'],
+  ['ip', "VMX's address on your Wi-Fi (from step 7)", v => /^\d{1,3}(\.\d{1,3}){3}$/.test(v) && v.split('.').every(n => +n < 256), 'The address needs four numbers, like 192.168.1.57.'],
+];
+let S = { ...DEF, ...store.get('wm_net', {}) };
+let DONE = store.get('wm_done', {});
+let mode = 'ap';
+const apIp = t => `10.${+t.slice(0, 2)}.${+t.slice(2)}.2`;
+const hot = () => `VMX-${S.team}`;
+
+/* ---------------------------------------------------- picture */
+const box = (x, y, w, icon, name, sub, ip, on) => `<rect class="box${on ? ' hot' : ''}" x="${x}" y="${y}" width="${w}" height="104" rx="14"/>
+  <text x="${x + w / 2}" y="${y + 32}" style="font-size:24px">${icon}</text><text x="${x + w / 2}" y="${y + 56}">${esc(name)}</text>
+  <text class="sub" x="${x + w / 2}" y="${y + 74}">${esc(sub)}</text><text class="ip" x="${x + w / 2}" y="${y + 92}">${esc(ip)}</text>`;
+const short = s => s.length > 13 ? s.slice(0, 12) + '…' : s;
+function renderPic() {
+  const ap = mode === 'ap';
+  $('pic').innerHTML = ap ? `
+    <path class="link" d="M171 212H269"/>
+    <text class="sub" x="220" y="202">joins</text><text class="sub" x="220" y="236">${hot()}</text>
+    <path class="off" d="M351 160V104"/><text x="374" y="138" style="fill:var(--bad)">✕</text>
+    ${box(6, 160, 165, '💻', 'Your laptop', 'on ' + hot(), 'IP from VMX', false)}
+    ${box(269, 160, 165, '🤖', 'VMX', 'makes the Wi-Fi', apIp(S.team), true)}
+    <text x="351" y="62" style="font-size:24px">🌐</text><text class="sub" x="351" y="90">no internet</text>`
+  : `
+    <path class="link" d="M88 168V62H130"/><path class="link" d="M351 168V62H310"/>
+    <path class="link" d="M220 114V194"/>
+    ${box(130, 10, 180, '📶', short(S.ssid), 'router or MiFi', 'gives out IPs', true)}
+    ${box(6, 168, 165, '💻', 'Your laptop', 'on ' + short(S.ssid), 'IP from router', false)}
+    ${box(269, 168, 165, '🤖', 'VMX', 'on ' + short(S.ssid), S.ip, false)}
+    <text x="220" y="222" style="font-size:24px">🌐</text><text class="sub" x="220" y="248">internet</text>`;
+  $('say').innerHTML = ap
+    ? `<b>AP mode: the VMX makes its own Wi-Fi.</b> Your laptop joins <code>${hot()}</code>, and the VMX is always at <code>${apIp(S.team)}</code>. There is no router and no internet.`
+    : `<b>Infrastructure mode: the VMX joins a Wi-Fi that already exists,</b> just like your phone does. Your laptop must join the same one. The router chooses the VMX's address, so you have to look it up.`;
+  document.querySelectorAll('#modes .btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+}
+function renderCmp() {
+  const rows = [
+    ['Who makes the Wi-Fi?', 'The VMX', 'A router, a MiFi or a phone hotspot'],
+    ['Your laptop joins', `<code>${hot()}</code><br>password <code>password</code>`, `<code>${esc(S.ssid)}</code><br>with its own password`],
+    ["The VMX's address", `<code>${apIp(S.team)}</code><br>always the same`, `Chosen by the router, e.g. <code>${esc(S.ip)}</code>. It can change.`],
+    ['Internet on the VMX?', 'No', 'Yes, if the router has it'],
+    ['Good for', 'Driving, testing, competitions', 'Updates, installing packages'],
+    ['Switch to it with', '<code>sudo toggleNetMode ap</code>', '<code>sudo toggleNetMode wifi</code>'],
+  ];
+  $('cmp').innerHTML = '<tr><th></th><th>Access point (AP)</th><th>Infrastructure</th></tr>' +
+    rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+
+/* ---------------------------------------------------- steps: [label, text, isOutput] blocks */
+const L = '💻 On your laptop', V = '🤖 On the VMX';
+const STEPS = () => [
+  { part: '📡 Part A: use AP mode', intro: 'A new VMX starts in this mode.', h: "Join the robot's Wi-Fi",
+    p: `Turn on the VMX and wait about 2 minutes. In your laptop's Wi-Fi list, choose <code>${hot()}</code>. The password is <code>password</code>.`,
+    see: 'your laptop connects and warns "No internet". That is normal in AP mode.',
+    fix: `the name may be in small letters (<code>${hot().toLowerCase()}</code>), or <code>WorldSkills-1234</code> on an older VMX. If there is nothing like it, the VMX is probably in infrastructure mode. Go to step 4.` },
+  { h: 'Log in to the VMX', p: 'Open a terminal. The password is <code>password</code> unless someone changed it. Nothing shows while you type it.',
+    blocks: [[L, `ssh vmx@${apIp(S.team)}`]],
+    see: 'the start of the line changes to <code>vmx@vmx</code>. Commands you type now run on the robot. The first time, answer <code>yes</code> when it asks if you want to continue.' },
+  { h: 'Ask the VMX which mode it is in', p: 'Look for the word after <code>type</code>.',
+    blocks: [[V, 'iw dev wlan0 info'], ['Example output (part of it)', `Interface wlan0\n    ssid ${hot()}\n    type AP`, 1]],
+    see: '<code>type AP</code> means access point mode. <code>type managed</code> means infrastructure mode.' },
+  { part: '🌐 Part B: switch to infrastructure mode', intro: 'Use a network cable for this part. The cable keeps working while the Wi-Fi changes, so you can\'t lock yourself out.', h: 'Connect with a cable',
+    p: `Plug a network (Ethernet) cable from your laptop to the VMX. If you are still logged in, type <code>exit</code> first. On the cable, the VMX is at <code>${ETH}</code> in both modes.`,
+    blocks: [[L, `ssh vmx@${ETH}`]], see: '<code>vmx@vmx</code> again.',
+    fix: `wait 30 seconds and try again. Still nothing? Set your laptop's Ethernet address by hand to <code>172.22.11.5</code>, with subnet mask <code>255.255.255.0</code>.` },
+  { h: 'Save your Wi-Fi on the VMX', p: `This stores the name and password of <code>${esc(S.ssid)}</code>. It doesn't connect yet. You only do this once for each Wi-Fi.`,
+    blocks: [[V, `sudo nmcli connection add type wifi con-name ${sh(S.ssid)} ifname '*' ssid ${sh(S.ssid)} wifi-sec.key-mgmt wpa-psk wifi-sec.psk ${sh(S.psk)}`], [V + ': check it', 'nmcli connection show']],
+    see: `<code>${esc(S.ssid)}</code> in the list.`,
+    fix: "check your spelling. Capital letters matter in both the name and the password." },
+  { h: 'Switch the mode', p: `Make sure <code>${esc(S.ssid)}</code> is turned on and nearby. Then run:`,
+    blocks: [[V, 'sudo toggleNetMode wifi']],
+    see: `<code>${hot()}</code> disappears from your laptop's Wi-Fi list. The VMX has stopped making its own Wi-Fi.` },
+  { h: "Find the VMX's new address", p: 'Wait 30 seconds, then ask the VMX:',
+    blocks: [[V, 'iw dev wlan0 info\nhostname -I'], ['Example output (part of it)', `    type managed\n${ETH} ${S.ip}`, 1]],
+    see: `<code>type managed</code> and two addresses. Ignore <code>${ETH}</code>, which is the cable. <b>The other one is the VMX on your Wi-Fi.</b> Write it down, and put it in "Your network names" above.`,
+    fix: `if only <code>${ETH}</code> shows, the VMX has not joined. Run <code>sudo nmcli connection up ${esc(sh(S.ssid))}</code> and read the error message.` },
+  { h: 'Log in over your Wi-Fi', p: `Type <code>exit</code> and unplug the cable. Join <code>${esc(S.ssid)}</code> on your laptop, then log in with the address you wrote down.`,
+    blocks: [[L, `ssh vmx@${S.ip}`], [V + ': test the internet', 'ping -c 3 google.com']],
+    see: '<code>3 received</code>. The VMX is online, and you can install packages.' },
+  { part: '↩️ Part C: go back to AP mode', intro: 'Do this when you finish downloading.', h: 'Switch back',
+    p: 'If you are connected over Wi-Fi, your terminal will freeze after this command. That is expected: the Wi-Fi you were using is gone. Close the terminal window.',
+    blocks: [[V, 'sudo toggleNetMode ap']],
+    see: `<code>${hot()}</code> comes back in your Wi-Fi list. Join it and use <code>ssh vmx@${apIp(S.team)}</code> again.` },
+  { part: '👥 Part D: more than one robot in the room', intro: 'Every new VMX is called VMX-1234, so nobody can tell them apart. Give each group its own number.', h: "Change your robot's Wi-Fi name",
+    p: 'Use the cable (step 4). This example is for group 35. The four values are the name, the team number, the band (2.4 or 5) and the password. The command then asks you for a channel: choose 1, 6 or 11.',
+    blocks: [[V, 'sudo setupHotspot VMX 1235 2.4 password']],
+    see: `<code>VMX-1235</code> in the Wi-Fi list. The address changes too: team <code>1235</code> becomes <code>${apIp('1235')}</code>. Put your new number in "Your network names" above.` },
+];
+const PROBS = () => [
+  ['"No route to host" or "Connection timed out"', `<p>Your laptop and the VMX are on different networks. Check your laptop's Wi-Fi name first:</p><p>• On <code>${hot()}</code>? Use <code>${apIp(S.team)}</code>.<br>• On <code>${esc(S.ssid)}</code>? Use the address from step 7.<br>• On the cable? Use <code>${ETH}</code>.</p><p>On a Mac, also open System Settings → Privacy &amp; Security → Local Network, and turn on your terminal app if it is listed.</p>`],
+  ['It worked yesterday, but the address is wrong today', `<p>In infrastructure mode the router can give the VMX a new address. Plug in the cable and repeat step 7. With only one VMX on the Wi-Fi, <code>ssh vmx@vmx.local</code> may also work.</p>`],
+  ['"REMOTE HOST IDENTIFICATION HAS CHANGED"', `<p>Your laptop remembers a <b>different</b> robot at the same address. This is common in class, because many robots use <code>${apIp('1234')}</code>. If you are sure this is your robot, forget the old one and log in again:</p><div class="cmd"><pre>ssh-keygen -R ${apIp(S.team)}</pre></div>`],
+  ["The VMX won't join the school Wi-Fi", '<p>Step 5 works for Wi-Fi that asks for <b>one password</b>. It does not work if the Wi-Fi asks for a username, or opens a login page. Some school networks also stop devices from seeing each other. Use a MiFi or a phone hotspot instead.</p>'],
+  ["I'm locked out: no hotspot, and it's not on my Wi-Fi", `<p>Plug in the cable and run <code>ssh vmx@${ETH}</code>. Then go back to AP mode with <code>sudo toggleNetMode ap</code>. If you have no cable, connect a monitor and keyboard to the VMX.</p>`],
+];
+
+const cmd = ([label, , out], id) => `<div class="cmd${out ? ' out' : ''}"><div class="lbl"><span>${label}</span>${out ? '' : `<button class="btn" data-copy="${id}">Copy</button>`}</div><pre data-code="${id}"></pre></div>`;
+function renderSteps() {
+  const steps = STEPS();
+  $('steps').innerHTML = steps.map((s, i) => `${s.part ? `<h2 class="part">${s.part}</h2><p class="lead">${s.intro}</p>` : ''}
+  <section class="card step${DONE[i] ? ' done' : ''}">
+    <div class="sh"><span class="n">${i + 1}</span><h2>${s.h}</h2><label><input type="checkbox" data-i="${i}" ${DONE[i] ? 'checked' : ''}>Done</label></div>
+    <div class="bd"><p>${s.p}</p>
+      ${(s.blocks || []).map((b, j) => cmd(b, `${i}-${j}`)).join('')}
+      <div class="see"><b>✓ You should see:</b> ${s.see}</div>
+      ${s.fix ? `<div class="fix"><b>If not:</b> ${s.fix}</div>` : ''}
+    </div>
+  </section>`).join('');
+  steps.forEach((s, i) => (s.blocks || []).forEach((b, j) => { document.querySelector(`[data-code="${i}-${j}"]`).textContent = b[1]; }));
+  progress();
+}
+function renderProbs() {
+  const open = [...document.querySelectorAll('.prob')].map(d => d.open);
+  $('probs').innerHTML = PROBS().map((p, i) => `<details class="card prob"${open[i] ? ' open' : ''}><summary>${p[0]}</summary>${p[1]}</details>`).join('');
+}
+function progress() {
+  const n = STEPS().length, d = Object.values(DONE).filter(Boolean).length;
+  $('pTxt').textContent = `${d} / ${n}`; $('pBar').style.width = (d / n * 100) + '%';
+}
+function renderAll() { renderPic(); renderCmp(); renderSteps(); renderProbs(); }
+
+/* ---------------------------------------------------- form */
+function renderForm() {
+  $('form').innerHTML = FIELDS.map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(S[k])}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join('');
+  $('err').textContent = '';
+}
+$('form').addEventListener('change', () => {
+  const bad = [];
+  FIELDS.forEach(([k, , ok, msg]) => {
+    const v = $('form').querySelector(`[data-k="${k}"]`).value.trim();
+    if (ok(v)) S[k] = v; else bad.push(msg);
+  });
+  $('err').textContent = bad.join(' ');
+  const { psk, ...keep } = S; store.set('wm_net', keep);
+  renderAll();
+});
+$('reset').addEventListener('click', () => { S = { ...DEF }; store.set('wm_net', {}); renderForm(); renderAll(); });
+$('modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { mode = b.dataset.mode; renderPic(); } });
+$('steps').addEventListener('change', e => {
+  const c = e.target; if (c.dataset.i == null) return;
+  DONE[c.dataset.i] = c.checked; store.set('wm_done', DONE);
+  c.closest('.step').classList.toggle('done', c.checked); progress();
+});
+$('steps').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const pre = document.querySelector(`[data-code="${b.dataset.copy}"]`);
+  const ok = () => { b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected: copy it'; };
+  try { navigator.clipboard.writeText(pre.textContent).then(ok, fallback); } catch (err) { fallback(); }
+});
+
+/* ---------------------------------------------------- quiz (fixed names, so it never depends on the form) */
+const AP = 'AP mode', INF = 'Infrastructure';
+const QUIZ = [
+  ['You see <code>VMX-1234</code> in your Wi-Fi list. Which mode is that robot in?', [AP, INF], 0, 'Only a VMX in AP mode makes its own Wi-Fi.'],
+  ['You need to run <code>sudo apt install</code> on the VMX. Which mode?', [AP, INF], 1, 'Installing needs the internet, and AP mode has none.'],
+  ["You are at a competition with no router. Which mode?", [AP, INF], 0, 'The VMX makes the Wi-Fi itself, so you need nothing else.'],
+  ['Your team number is <code>4567</code>. What is the VMX\'s address in AP mode?', ['10.45.67.2', '10.12.34.2'], 0, 'The team number goes in the middle: 10.<b>45</b>.<b>67</b>.2.'],
+  ['The VMX is on <code>RoboLab</code>. Your laptop is on <code>HomeWifi</code>. Does <code>ssh</code> work?', ['Yes', 'No'], 1, 'In infrastructure mode, both must be on the same Wi-Fi.'],
+];
+$('quiz').innerHTML = QUIZ.map((q, i) => `<div class="q"><b>${i + 1}. ${q[0]}</b><div class="seg">${q[1].map((o, j) => `<button class="btn" data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><p class="why" aria-live="polite"></p></div>`).join('');
+$('quiz').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  const q = QUIZ[b.dataset.q], right = +b.dataset.o === q[2], card = b.closest('.q');
+  card.querySelectorAll('.btn').forEach(x => x.classList.remove('right', 'wrong'));
+  b.classList.add(right ? 'right' : 'wrong');
+  card.querySelector('.why').innerHTML = right ? `✓ Yes. ${q[3]}` : '✕ Not this one. Try the other answer.';
+});
+
+renderForm(); renderAll();
+}
+</script>
+</body>
+</html>
